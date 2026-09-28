@@ -673,10 +673,11 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         }
     }
 
-    private fun showBookmarkCommentDialog(): String? {
+    private fun showBookmarkCommentDialog(initialValue: String? = null): String? {
         return JOptionPane.showInputDialog(
             SwingUtilities.getWindowAncestor(this),
-            Strings.BOOKMARK_COMMENT
+            Strings.BOOKMARK_COMMENT,
+            initialValue
         )
     }
 
@@ -718,12 +719,20 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         } else {
             val value = mTableModel.getValueAt(targetRow, 0)
             val bookmark = value.toString().trim().toInt()
-            if (!mBookmarkManager.isBookmark(bookmark) && isAltDown) {
-                val comment = showBookmarkCommentDialog()
-                if (comment == null) {
-                    return
+            if (isAltDown) {
+                if (!mBookmarkManager.isBookmark(bookmark)) {
+                    val comment = showBookmarkCommentDialog()
+                    if (comment == null) {
+                        return
+                    }
+                    mBookmarkManager.addBookmark(bookmark, comment)
+                } else {
+                    val comment = showBookmarkCommentDialog(mBookmarkManager.getBookmarkComment(bookmark))
+                    if (comment == null) {
+                        return
+                    }
+                    mBookmarkManager.updateBookmarkComment(bookmark, comment)
                 }
-                mBookmarkManager.addBookmark(bookmark, comment)
             } else {
                 mBookmarkManager.updateBookmark(bookmark)
             }

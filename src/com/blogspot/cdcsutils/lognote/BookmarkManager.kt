@@ -49,6 +49,22 @@ class BookmarkManager private constructor(){
         }
     }
 
+    fun updateBookmarkComment(bookmark:Int, comment:String?) {
+        if (!mBookmarks.contains(bookmark)) {
+            Utils.printlnLog("updateBookmarkComment : not bookmarked - $bookmark")
+            return
+        }
+        if (comment.isNullOrEmpty()) {
+            mBookmarkComments.remove(bookmark)
+        } else {
+            mBookmarkComments[bookmark] = comment
+        }
+
+        for (listener in mEventListeners) {
+            listener.bookmarkChanged(BookmarkEvent(BookmarkEvent.ADDED))
+        }
+    }
+
     fun addBookmark(bookmark:Int, comment:String? = null) {
         if (mBookmarks.contains(bookmark)) {
             Utils.printlnLog("addBookmark : already added - $bookmark")
