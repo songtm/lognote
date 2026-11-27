@@ -559,7 +559,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             menuItem.toolTipText = item.mPath
             menuItem.addActionListener { e: ActionEvent? ->
                 val startTime = System.currentTimeMillis()
-                openFile((e?.source as JMenuItem).toolTipText ?: "", false, false)
+                openFiles(listOf((e?.source as JMenuItem).toolTipText ?: ""), isAppend = false)
                 Utils.printlnLog("**openFile cost ${System.currentTimeMillis() - startTime} ms")
             }
             mItemFileOpenRecents.add(menuItem)
@@ -1755,9 +1755,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         if (keepCurrentMethod) {
             when (method) {
                 METHOD_OPEN -> {
-                    for ((idx, path) in mOpenFileList.withIndex()) {
-                        openFile(path, idx != 0, true)
-                    }
+                    reloadOpenFiles(bookmarksSnapshot)
                 }
                 METHOD_CMD, METHOD_ADB -> {
                     startAdbScan(true)
@@ -1768,10 +1766,6 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                 else -> {
                 }
             }
-        }
-
-        if (keepCurrentMethod && method == METHOD_OPEN) {
-            mBookmarkManager.restoreBookmarks(bookmarksSnapshot)
         }
     }
 
@@ -2206,10 +2200,34 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mFilteredLogPanel.mTableModel.stopFollow()
     }
 
-    fun openFile(path: String, isAppend: Boolean, isReload: Boolean) {
-        Utils.printlnLog("Opening: $path, $isAppend")
-        val bookmarkSnapshot = if (isReload) mBookmarkManager.snapshotBookmarks() else null
+    private fun reloadOpenFiles(bookmarks: BookmarkSnapshot = mBookmarkManager.snapshotBookmarks()) {
+        val paths = mOpenFileList.toList()
+        if (paths.isEmpty()) return
+
         saveRecentFile()
+        try {
+            for ((index, path) in paths.withIndex()) {
+                loadOpenFile(path, index != 0)
+            }
+        } finally {
+            mBookmarkManager.restoreBookmarks(bookmarks)
+        }
+        repaint()
+    }
+
+    fun openFiles(paths: List<String>, isAppend: Boolean) {
+        if (paths.isEmpty()) return
+
+        saveRecentFile()
+        for ((index, path) in paths.withIndex()) {
+            val startLine = loadOpenFile(path, isAppend || index != 0)
+            applyRecentOpen(path, startLine)
+        }
+        repaint()
+    }
+
+    private fun loadOpenFile(path: String, isAppend: Boolean): Int {
+        Utils.printlnLog("Opening: $path, $isAppend")
         setCurrentMethod(METHOD_OPEN)
         updateTablePNameColumn(false)
         if (isAppend) {
@@ -2234,10 +2252,6 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mRecentFileManager.addOpenFile(openItem)
         mFilteredLogPanel.mTableModel.loadItems(isAppend)
 
-        if (bookmarkSnapshot != null) {
-            mBookmarkManager.restoreBookmarks(bookmarkSnapshot)
-        }
-
         if (IsFlatLaf && !IsFlatLightLaf) {
             mStatusMethod.background = Color(0x50, 0x50, 0x00)
         }
@@ -2247,12 +2261,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
 
         setVisibleFollowBtn(false)
 
-        if (!isReload) {
-            applyRecentOpen(path, openItem.mStartLine)
-        }
-        repaint()
-
-        return
+        return openItem.mStartLine
     }
 
     private fun saveRecentFile() {
@@ -2522,7 +2531,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     fileDialog.isVisible = true
                     if (fileDialog.file != null) {
                         val file = File(fileDialog.directory + fileDialog.file)
-                        openFile(file.absolutePath, false, false)
+                        openFiles(listOf(file.absolutePath), isAppend = false)
                     } else {
                         Utils.printlnLog("Cancel Open")
                     }
@@ -2547,15 +2556,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     fileDialog.isVisible = true
                     val fileList = fileDialog.files
                     if (fileList != null) {
-                        var isFirst = true
-                        for (file in fileList) {
-                            if (isFirst) {
-                                openFile(file.absolutePath, false, false)
-                                isFirst = false
-                            } else {
-                                openFile(file.absolutePath, true, false)
-                            }
-                        }
+                        openFiles(fileList.map { it.absolutePath }, isAppend = false)
                     } else {
                         Utils.printlnLog("Cancel Open")
                     }
@@ -2567,9 +2568,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     fileDialog.isVisible = true
                     val fileList = fileDialog.files
                     if (fileList != null) {
-                        for (file in fileList) {
-                            openFile(file.absolutePath, true, false)
-                        }
+                        openFiles(fileList.map { it.absolutePath }, isAppend = true)
                     } else {
                         Utils.printlnLog("Cancel Open")
                     }
@@ -2779,11 +2778,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     stopFileFollow()
                 }
                 mStatusReloadBtn -> {
-                    if (mOpenFileList.isNotEmpty()) {
-                        for ((idx, path) in mOpenFileList.withIndex()) {
-                            openFile(path, idx != 0, true)
-                        }
-                    }
+                    reloadOpenFiles()
                 }
                 mRevealBtn -> {
                     val path = mOpenFileList.lastOrNull() ?: mFullLogPanel.mTableModel.mLogFile?.absolutePath
@@ -3744,18 +3739,8 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             mTokenCombo[idx].mEnabledTfTooltip = true
         }
 
-        var isFirst = true
-        for (fileName in args) {
-            val file = File(fileName)
-            if (file.isFile) {
-                if (isFirst) {
-                    openFile(file.absolutePath, false, false)
-                    isFirst = false
-                } else {
-                    openFile(file.absolutePath, true, false)
-                }
-            }
-        }
+        val paths = args.map { File(it) }.filter { it.isFile }.map { it.absolutePath }
+        openFiles(paths, isAppend = false)
     }
 
     fun repaintUI() {

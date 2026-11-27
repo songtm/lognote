@@ -568,21 +568,22 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
             FormatManager.clearTokenPool()
         }
 
-        val bufferedReader = BufferedReader(FileReader(mLogFile!!), 1 shl 23)
-        var line: String?
-
+        val file = mLogFile!!
+        val fileSize = file.length()
+        val bufferSize = fileSize.coerceIn(1L, 1L shl 23).toInt()
         // 并行切分:正则 splitLog 是加载的主要 CPU 开销,按块并行计算,顺序组装以维持 prevLevel 链
-        val chunkLines = ArrayList<String>(CHUNK_LINE_COUNT)
-        line = bufferedReader.readLine()
-        while (line != null) {
-            chunkLines.add(line)
-            if (chunkLines.size >= CHUNK_LINE_COUNT) {
-                val r = buildLogItemsFromChunk(chunkLines, num, prevLevel)
-                num = r.first
-                prevLevel = r.second
-                chunkLines.clear()
+        val chunkLines = ArrayList<String>(fileSize.coerceAtMost(CHUNK_LINE_COUNT.toLong()).toInt())
+        BufferedReader(FileReader(file), bufferSize).use { reader ->
+            while (true) {
+                val line = reader.readLine() ?: break
+                chunkLines.add(line)
+                if (chunkLines.size >= CHUNK_LINE_COUNT) {
+                    val r = buildLogItemsFromChunk(chunkLines, num, prevLevel)
+                    num = r.first
+                    prevLevel = r.second
+                    chunkLines.clear()
+                }
             }
-            line = bufferedReader.readLine()
         }
         if (chunkLines.isNotEmpty()) {
             val r = buildLogItemsFromChunk(chunkLines, num, prevLevel)
