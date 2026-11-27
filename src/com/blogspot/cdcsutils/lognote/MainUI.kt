@@ -114,6 +114,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     private lateinit var mItemLogFormat: JMenuItem
     private lateinit var mItemFilterIncremental: JCheckBoxMenuItem
     private lateinit var mItemFilterByFile: JCheckBoxMenuItem
+    private lateinit var mItemNaturalFileOrder: JCheckBoxMenuItem
     private lateinit var mItemColorTagRegex: JCheckBoxMenuItem
     private lateinit var mItemAppearance: JMenuItem
     private lateinit var mItemTool: JMenuItem
@@ -801,6 +802,10 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mItemFilterByFile = JCheckBoxMenuItem(Strings.FILTER_BY_FILE)
         mItemFilterByFile.addActionListener(mActionHandler)
         mMenuSettings.add(mItemFilterByFile)
+
+        mItemNaturalFileOrder = JCheckBoxMenuItem(Strings.NATURAL_FILE_ORDER)
+        mItemNaturalFileOrder.addActionListener(mActionHandler)
+        mMenuSettings.add(mItemNaturalFileOrder)
 
         mItemColorTagRegex = JCheckBoxMenuItem(Strings.COLOR_TAG_REGEX)
         mItemColorTagRegex.addActionListener(mActionHandler)
@@ -1527,6 +1532,8 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             mItemFilterIncremental.state = false
         }
 
+        mItemNaturalFileOrder.state = mConfigManager.getItem(ConfigManager.ITEM_NATURAL_FILE_ORDER)?.toBoolean() ?: true
+
         check = mConfigManager.getItem(ConfigManager.ITEM_FILTER_BY_FILE)
         if (!check.isNullOrEmpty()) {
             mItemFilterByFile.state = check.toBoolean()
@@ -2215,6 +2222,15 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         repaint()
     }
 
+    fun openSelectedFiles(files: List<File>, isAppend: Boolean) {
+        val ordered = if (mItemNaturalFileOrder.state) {
+            files.sortedWith(compareBy(NaturalFileNameOrder) { it.name })
+        } else {
+            files
+        }
+        openFiles(ordered.map { it.absolutePath }, isAppend)
+    }
+
     fun openFiles(paths: List<String>, isAppend: Boolean) {
         if (paths.isEmpty()) return
 
@@ -2556,7 +2572,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     fileDialog.isVisible = true
                     val fileList = fileDialog.files
                     if (fileList != null) {
-                        openFiles(fileList.map { it.absolutePath }, isAppend = false)
+                        openSelectedFiles(fileList.asList(), isAppend = false)
                     } else {
                         Utils.printlnLog("Cancel Open")
                     }
@@ -2568,7 +2584,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     fileDialog.isVisible = true
                     val fileList = fileDialog.files
                     if (fileList != null) {
-                        openFiles(fileList.map { it.absolutePath }, isAppend = true)
+                        openSelectedFiles(fileList.asList(), isAppend = true)
                     } else {
                         Utils.printlnLog("Cancel Open")
                     }
@@ -2674,6 +2690,9 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                     mConfigManager.saveItem(ConfigManager.ITEM_FILTER_INCREMENTAL, mItemFilterIncremental.state.toString())
                 }
 
+                mItemNaturalFileOrder -> {
+                    mConfigManager.saveItem(ConfigManager.ITEM_NATURAL_FILE_ORDER, mItemNaturalFileOrder.state.toString())
+                }
                 mItemFilterByFile -> {
                     mConfigManager.saveItem(ConfigManager.ITEM_FILTER_BY_FILE, mItemFilterByFile.state.toString())
                 }

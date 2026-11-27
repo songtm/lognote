@@ -95,6 +95,7 @@ class StringsEn private constructor() {
                 , "Find"
                 , "Cmd"
                 , "Not logcat log"
+                , "Use natural filename order when opening multiple files"
                 , "Save filters by file"
                 , "Process list"
                 , "Check update"

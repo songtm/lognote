@@ -843,7 +843,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
                 }
 
                 when (value) {
-                    0, 1 -> mMainUI.openFiles(fileList.map { it.absolutePath }, isAppend = value == 0)
+                    0, 1 -> mMainUI.openSelectedFiles(fileList, isAppend = value == 0)
                     else -> {
                         Utils.printlnLog("select cancel")
                     }

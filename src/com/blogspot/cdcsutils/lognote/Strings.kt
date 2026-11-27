@@ -200,6 +200,8 @@ class Strings private constructor() {
             get() { return currStrings[field]!! }
         val NOT_LOGCAT: String = idx++.toString()
             get() { return currStrings[field]!! }
+        val NATURAL_FILE_ORDER: String = idx++.toString()
+            get() { return currStrings[field]!! }
         val FILTER_BY_FILE: String = idx++.toString()
             get() { return currStrings[field]!! }
         val PROCESS_LIST: String = idx++.toString()
