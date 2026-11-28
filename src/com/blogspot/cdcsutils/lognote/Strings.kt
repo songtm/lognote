@@ -360,6 +360,16 @@ class Strings private constructor() {
             get() { return currStrings[field]!! }
         val APPLY_CTRL_ENTER: String = idx++.toString()
             get() { return currStrings[field]!! }
+        val CANNOT_LIST_FILES: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_NOT_FOUND_MSG: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val ALREADY_FIRST_FILE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val ALREADY_LAST_FILE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_ALREADY_OPEN: String = idx++.toString()
+            get() { return currStrings[field]!! }
         val RELOAD: String = idx++.toString()
             get() { return currStrings[field]!! }
         val REVEAL: String = idx++.toString()

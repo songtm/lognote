@@ -550,6 +550,7 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
             return
         }
 
+        val originalSize = mLogItems.size
         var num = 0
         var prevLevel = LEVEL_NONE
         if (isAppend) {
@@ -568,7 +569,40 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
             FormatManager.clearTokenPool()
         }
 
-        val file = mLogFile!!
+        try {
+            readFileItems(mLogFile!!, num, prevLevel, mLogItems)
+        } catch (e: java.io.IOException) {
+            if (isAppend) mLogItems.subList(originalSize, mLogItems.size).clear()
+            throw e
+        }
+        fireLogTableDataChanged()
+    }
+
+    fun prependFile(file: File, leadingPaths: List<String>, firstContentRows: Int): Int {
+        val prefix = ArrayList<LogItem>()
+        readFileItems(file, 0, LEVEL_NONE, prefix)
+        val lineCount = prefix.size
+        if (lineCount > 0) {
+            var level = if (leadingPaths.size == 1) prefix.last().mLevel else LEVEL_ERROR
+            for (i in 0 until firstContentRows) {
+                val item = mLogItems[i]
+                if (item.mIsNormal) break
+                level = resolveContinuationLevel(item.mLogLine, level)
+                item.mLevel = level
+            }
+            for (path in leadingPaths) {
+                prefix.add(LogItem(prefix.size, "LogNote - APPEND LOG : $path", LEVEL_ERROR, mEmptyTokenFilters, null, null))
+            }
+            for (item in mLogItems) item.mNum += prefix.size
+            mLogItems.addAll(0, prefix)
+            fireLogTableDataChanged()
+        }
+        return lineCount
+    }
+
+    private fun readFileItems(file: File, startNum: Int, initialLevel: Int, target: MutableList<LogItem>) {
+        var num = startNum
+        var prevLevel = initialLevel
         val fileSize = file.length()
         val bufferSize = fileSize.coerceIn(1L, 1L shl 23).toInt()
         // 并行切分:正则 splitLog 是加载的主要 CPU 开销,按块并行计算,顺序组装以维持 prevLevel 链
@@ -578,7 +612,7 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
                 val line = reader.readLine() ?: break
                 chunkLines.add(line)
                 if (chunkLines.size >= CHUNK_LINE_COUNT) {
-                    val r = buildLogItemsFromChunk(chunkLines, num, prevLevel)
+                    val r = buildLogItemsFromChunk(chunkLines, num, prevLevel, target)
                     num = r.first
                     prevLevel = r.second
                     chunkLines.clear()
@@ -586,15 +620,11 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
             }
         }
         if (chunkLines.isNotEmpty()) {
-            val r = buildLogItemsFromChunk(chunkLines, num, prevLevel)
-            num = r.first
-            prevLevel = r.second
+            buildLogItemsFromChunk(chunkLines, num, prevLevel, target)
         }
-
-        fireLogTableDataChanged()
     }
 
-    private fun buildLogItemsFromChunk(lines: List<String>, num: Int, prevLevel: Int): Pair<Int, Int> {
+    private fun buildLogItemsFromChunk(lines: List<String>, num: Int, prevLevel: Int, target: MutableList<LogItem>): Pair<Int, Int> {
         val n = lines.size
         // 并行构造:splitLog(正则切分)与 LogItem 组装(字符串驻留/级别查表/对象分配)是加载的主要 CPU 开销,
         // 全部放入并行阶段;仅续行(continuation)的级别依赖上一条日志,留在顺序阶段修正。
@@ -611,7 +641,7 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
                 item.mLevel = resolveContinuationLevel(lines[i], nextPrevLevel)
             }
             nextPrevLevel = item.mLevel
-            mLogItems.add(item)
+            target.add(item)
         }
         return Pair(num + n, nextPrevLevel)
     }
@@ -1046,7 +1076,7 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
         return stringBuilder.toString()
     }
 
-    inner class LogItem(val mNum: Int, val mLogLine: String, var mLevel: Int, val mTokenFilterLogs: Array<String>, val mTokenLogs: List<String>?, val mProcessName: String?, val mIsNormal: Boolean = false) {
+    inner class LogItem(var mNum: Int, val mLogLine: String, var mLevel: Int, val mTokenFilterLogs: Array<String>, val mTokenLogs: List<String>?, val mProcessName: String?, val mIsNormal: Boolean = false) {
     }
 
     open fun makeLogItem(num: Int, logLine: String, prevLevel: Int): LogItem {

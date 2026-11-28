@@ -186,6 +186,8 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     private lateinit var mStatusBar: JPanel
     private lateinit var mStatusMethod: JLabel
     private lateinit var mStatusReloadBtn: ColorButton
+    private lateinit var mAppendPrevBtn: ColorButton
+    private lateinit var mAppendNextBtn: ColorButton
     private lateinit var mRevealBtn: ColorButton
     private lateinit var mStatusTF: JTextField
 
@@ -1183,14 +1185,15 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mStatusMethod.isOpaque = true
         mStatusMethod.background = Color.DARK_GRAY
         mStatusMethod.addPropertyChangeListener(mStatusChangeListener)
-        mStatusReloadBtn = ColorButton(Strings.RELOAD)
-        mStatusReloadBtn.margin = Insets(mStatusReloadBtn.margin.top, 2, mStatusReloadBtn.margin.bottom, 2)
-        mStatusReloadBtn.isVisible = false
-        mStatusReloadBtn.addActionListener(mActionHandler)
-        mRevealBtn = ColorButton(Strings.REVEAL)
-        mRevealBtn.margin = Insets(mRevealBtn.margin.top, 2, mRevealBtn.margin.bottom, 2)
-        mRevealBtn.isVisible = false
-        mRevealBtn.addActionListener(mActionHandler)
+        fun statusButton(label: String) = ColorButton(label).apply {
+            margin = Insets(margin.top, 2, margin.bottom, 2)
+            isVisible = false
+            addActionListener(mActionHandler)
+        }
+        mAppendPrevBtn = statusButton("AppendPrev")
+        mStatusReloadBtn = statusButton(Strings.RELOAD)
+        mAppendNextBtn = statusButton("AppendNext")
+        mRevealBtn = statusButton(Strings.REVEAL)
         mStatusTF = StatusTextField(Strings.NONE)
         mStatusTF.document.addDocumentListener(mStatusChangeListener)
         mStatusTF.toolTipText = TooltipStrings.SAVED_FILE_TF
@@ -1251,7 +1254,9 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         statusLeftPanel.border = BorderFactory.createEmptyBorder(0, 2, 0, 2)
         statusLeftPanel.add(mStatusMethod, BorderLayout.CENTER)
         val statusReloadPanel = JPanel(FlowLayout(FlowLayout.LEFT, 2, 0))
+        statusReloadPanel.add(mAppendPrevBtn)
         statusReloadPanel.add(mStatusReloadBtn)
+        statusReloadPanel.add(mAppendNextBtn)
         statusReloadPanel.add(mRevealBtn)
         statusLeftPanel.add(statusReloadPanel, BorderLayout.EAST)
 
@@ -2175,6 +2180,8 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     }
 
     private fun setCurrentMethod(method: Int) {
+        mAppendPrevBtn.isVisible = method == METHOD_OPEN
+        mAppendNextBtn.isVisible = method == METHOD_OPEN
         mStatusReloadBtn.isVisible = false
         mRevealBtn.isVisible = false
         when (method) {
@@ -2231,6 +2238,71 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         openFiles(ordered.map { it.absolutePath }, isAppend)
     }
 
+    private fun appendAdjacentFile(previous: Boolean) {
+        val path = (if (previous) mOpenFileList.firstOrNull() else mOpenFileList.lastOrNull()) ?: return
+        val anchor = File(path).absoluteFile
+        val siblings = anchor.parentFile?.listFiles { file -> file.isFile }
+        if (siblings == null) {
+            JOptionPane.showMessageDialog(this, "${Strings.CANNOT_LIST_FILES}\n${anchor.parent}")
+            return
+        }
+        val ordered = siblings.sortedWith(compareBy<File, String>(NaturalFileNameOrder) { it.name }.thenBy { it.name })
+        val index = ordered.indexOf(anchor)
+        if (index < 0) {
+            JOptionPane.showMessageDialog(this, "${Strings.FILE_NOT_FOUND_MSG}\n$anchor")
+            return
+        }
+        val next = ordered.getOrNull(index + if (previous) -1 else 1)
+        if (next == null) {
+            val message = if (previous) Strings.ALREADY_FIRST_FILE else Strings.ALREADY_LAST_FILE
+            JOptionPane.showMessageDialog(this, "$message\n${anchor.name}")
+            return
+        }
+        if (mOpenFileList.any { File(it).absoluteFile == next }) {
+            JOptionPane.showMessageDialog(this, "${Strings.FILE_ALREADY_OPEN}\n${next.name}")
+            return
+        }
+        try {
+            if (previous) prependOpenFile(next) else openFiles(listOf(next.absolutePath), isAppend = true)
+        } catch (e: java.io.IOException) {
+            JOptionPane.showMessageDialog(this, e.localizedMessage)
+        }
+    }
+
+    private fun prependOpenFile(file: File) {
+        saveRecentFile()
+        val openItems = mRecentFileManager.mOpenList
+        // Appending after an empty model omits the separator. Prepending a nonempty
+        // file introduces separators through the first original file with content.
+        val firstNonempty = openItems.indexOfFirst { it.mEndLine >= it.mStartLine }
+        val leadingCount = if (firstNonempty < 0) openItems.size else firstNonempty + 1
+        val firstContentRows = openItems.getOrNull(firstNonempty)?.let { it.mEndLine - it.mStartLine + 1 } ?: 0
+        val lineCount = mFullLogPanel.mTableModel.prependFile(file, mOpenFileList.take(leadingCount), firstContentRows)
+        if (lineCount > 0) {
+            for ((index, item) in openItems.withIndex()) {
+                val offset = lineCount + minOf(index + 1, leadingCount)
+                item.mStartLine += offset
+                item.mEndLine += offset
+            }
+            val offset = lineCount + leadingCount
+            val bookmarks = mBookmarkManager.snapshotBookmarks()
+            mBookmarkManager.restoreBookmarks(BookmarkSnapshot(
+                bookmarks.mBookmarks.map { it + offset },
+                bookmarks.mComments.mapKeys { it.key + offset }
+            ))
+        }
+        openItems.add(0, RecentFileManager.OpenItem(file.absolutePath, 0, lineCount - 1))
+        mOpenFileList.add(0, file.absolutePath)
+        mStatusTF.text = mOpenFileList.joinToString("| ")
+        if (mItemFilterByFile.state) {
+            mRecentFileManager.mRecentList.firstOrNull { it.mPath == file.absolutePath }?.let {
+                mBookmarkManager.deserializeBookmarks(it.mBookmarks, 0)
+            }
+        }
+        mFilteredLogPanel.mTableModel.loadItems(true)
+        repaint()
+    }
+
     fun openFiles(paths: List<String>, isAppend: Boolean) {
         if (paths.isEmpty()) return
 
@@ -2246,24 +2318,29 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         Utils.printlnLog("Opening: $path, $isAppend")
         setCurrentMethod(METHOD_OPEN)
         updateTablePNameColumn(false)
+        val openItem = RecentFileManager.OpenItem(path.trim(), 0, 0)
+        val previousFile = mFullLogPanel.mTableModel.mLogFile
+        mFullLogPanel.mTableModel.setLogFile(path)
+
+        val previousRows = mFullLogPanel.mTableModel.rowCount
+        openItem.mStartLine = if (isAppend && previousRows > 0) previousRows + 1 else 0
+        val startTime = System.currentTimeMillis()
+        try {
+            mFullLogPanel.mTableModel.loadItems(isAppend)
+        } catch (e: java.io.IOException) {
+            mFullLogPanel.mTableModel.mLogFile = previousFile
+            throw e
+        }
+        Utils.printlnLog("**loadItems cost ${System.currentTimeMillis() - startTime} ms")
+        mFilteredLogPanel.mTableModel.setLogFile(path)
         if (isAppend) {
             mStatusTF.text += "| $path"
-            mOpenFileList.add(path)
         } else {
             mStatusTF.text = path
             mRecentFileManager.mOpenList.clear()
             mOpenFileList.clear()
-            mOpenFileList.add(path)
         }
-
-        val openItem = RecentFileManager.OpenItem(path.trim(), 0, 0)
-        mFullLogPanel.mTableModel.setLogFile(path)
-        mFilteredLogPanel.mTableModel.setLogFile(path)
-
-        openItem.mStartLine = if (isAppend) mFullLogPanel.mTableModel.rowCount + 1 else 0
-        val startTime = System.currentTimeMillis()
-        mFullLogPanel.mTableModel.loadItems(isAppend)
-        Utils.printlnLog("**loadItems cost ${System.currentTimeMillis() - startTime} ms")
+        mOpenFileList.add(path)
         openItem.mEndLine = mFullLogPanel.mTableModel.rowCount - 1
         mRecentFileManager.addOpenFile(openItem)
         mFilteredLogPanel.mTableModel.loadItems(isAppend)
@@ -2796,6 +2873,8 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
                 mStopFollowBtn -> {
                     stopFileFollow()
                 }
+                mAppendPrevBtn -> appendAdjacentFile(previous = true)
+                mAppendNextBtn -> appendAdjacentFile(previous = false)
                 mStatusReloadBtn -> {
                     reloadOpenFiles()
                 }
