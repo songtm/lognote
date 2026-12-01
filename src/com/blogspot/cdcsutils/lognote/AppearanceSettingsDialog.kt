@@ -667,6 +667,8 @@ class AppearanceSettingsDialog(mainUI: MainUI) : JDialog(mainUI, Strings.APPEARA
         private var mSizeLabel: JLabel
         private var mSizeSpinner: JSpinner
         private var mExampleLabel: JLabel
+        private val mPrevRowLines = mMainUI.mLogRowLines
+        private val mPrevRowSpacing = mMainUI.mLogRowSpacing
         private val mPrevFont = mMainUI.mFont
 
         private val mColorManager = ColorManager.getInstance()
@@ -882,6 +884,20 @@ class AppearanceSettingsDialog(mainUI: MainUI) : JDialog(mainUI, Strings.APPEARA
             val sizeSchemePanel = JPanel()
             sizeSchemePanel.layout = BoxLayout(sizeSchemePanel, BoxLayout.Y_AXIS)
             sizeSchemePanel.add(sizePanel)
+            val spacingPanel = JPanel()
+            val spacingSpinner = JSpinner(SpinnerNumberModel(mPrevRowSpacing, 0, MainUI.MAX_LOG_ROW_SPACING, 1))
+            spacingSpinner.addChangeListener {
+                mMainUI.mLogRowSpacing = spacingSpinner.value as Int
+                setFont()
+            }
+            spacingPanel.add(JLabel(Strings.LOG_ROW_SPACING))
+            spacingPanel.add(spacingSpinner)
+            sizeSchemePanel.add(spacingPanel)
+            val rowLines = JCheckBox(Strings.LOG_ROW_LINES, mPrevRowLines)
+            rowLines.addActionListener { mMainUI.mLogRowLines = rowLines.isSelected }
+            val rowLinesPanel = JPanel()
+            rowLinesPanel.add(rowLines)
+            sizeSchemePanel.add(rowLinesPanel)
             sizeSchemePanel.add(schemePanel)
 
             val namePanel = JPanel()
@@ -909,10 +925,12 @@ class AppearanceSettingsDialog(mainUI: MainUI) : JDialog(mainUI, Strings.APPEARA
                 }
                 mFullTableColor.applyColor()
                 mFilterTableColor.applyColor()
+                mMainUI.mLogRowLines = mPrevRowLines
+                mMainUI.mLogRowSpacing = mPrevRowSpacing
                 mMainUI.mFont = mPrevFont
             }
             else {
-                mConfigManager.saveFontColors(mMainUI.mFont.family, mMainUI.mFont.size)
+                mConfigManager.saveFontColors(mMainUI.mFont.family, mMainUI.mFont.size, mMainUI.mLogRowSpacing, mMainUI.mLogRowLines)
             }
         }
 

@@ -212,6 +212,8 @@ class StringsKo private constructor() {
                 , "사용자 ID"
                 , "비정상 로그"
                 , ""
+                , "로그 줄 간격 (px)"
+                , "행 구분선 표시"
 //            , ""
             )
 

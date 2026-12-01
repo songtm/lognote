@@ -112,6 +112,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
             mTable.addFocusListener(mFocusHandler)
         }
 
+        mTable.setRowLines(mMainUI.mLogRowLines)
         mTable.columnSelectionAllowed = true
         mTable.selectionModel.addListSelectionListener(mListSelectionHandler)
         mScrollPane = JScrollPane(mTable)
@@ -402,7 +403,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
         set(value) {
             field = value
             mTable.font = value
-            mTable.rowHeight = value.size + 4
+            mTable.rowHeight = (value.size + mMainUI.mLogRowSpacing).coerceAtLeast(1)
 
             repaint()
         }

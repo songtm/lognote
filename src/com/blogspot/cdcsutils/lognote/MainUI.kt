@@ -34,6 +34,8 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         const val ROTATION_BOTTOM_TOP = 3
         private const val ROTATION_MAX = ROTATION_BOTTOM_TOP
 
+        const val DEFAULT_LOG_ROW_SPACING = 4
+        const val MAX_LOG_ROW_SPACING = 20
         const val DEFAULT_FONT_NAME = "DialogInput"
 
         const val SYSTEM_LAF = "System"
@@ -248,6 +250,13 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             }
         }
 
+    var mLogRowLines = false
+        set(value) {
+            field = value
+            mFullLogPanel.mTable.setRowLines(value)
+            mFilteredLogPanel.mTable.setRowLines(value)
+        }
+    var mLogRowSpacing = DEFAULT_LOG_ROW_SPACING
     var mUIFontPercent = 100
     private var mColumnMode = false
     private val mOpenFileList = mutableListOf<String>()
@@ -1384,6 +1393,9 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             fontName = DEFAULT_FONT_NAME
         }
 
+        mLogRowLines = mConfigManager.getItem(ConfigManager.ITEM_LOG_ROW_LINES).toBoolean()
+        mLogRowSpacing = mConfigManager.getItem(ConfigManager.ITEM_LOG_ROW_SPACING)
+            ?.toIntOrNull()?.coerceIn(0, MAX_LOG_ROW_SPACING) ?: DEFAULT_LOG_ROW_SPACING
         var fontSize = 12
         check = mConfigManager.getItem(ConfigManager.ITEM_FONT_SIZE)
         if (!check.isNullOrEmpty()) {

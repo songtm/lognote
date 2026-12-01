@@ -62,6 +62,8 @@ class ConfigManager private constructor() {
         const val ITEM_ADB_OPTION_1 = "ADB_OPTION_1"
 
         const val ITEM_FONT_NAME = "FONT_NAME"
+        const val ITEM_LOG_ROW_LINES = "LOG_ROW_LINES"
+        const val ITEM_LOG_ROW_SPACING = "LOG_ROW_SPACING"
         const val ITEM_FONT_SIZE = "FONT_SIZE"
         const val ITEM_VIEW_FULL = "VIEW_FULL"
         const val ITEM_VIEW_COLUMN_MODE = "VIEW_COLUMN_MODE"
@@ -239,11 +241,13 @@ class ConfigManager private constructor() {
         mProperties.remove(key)
     }
 
-    fun saveFontColors(family: String, size: Int) {
+    fun saveFontColors(family: String, size: Int, rowSpacing: Int, rowLines: Boolean) {
         loadConfig()
 
         mProperties[ITEM_FONT_NAME] = family
         mProperties[ITEM_FONT_SIZE] = size.toString()
+        mProperties[ITEM_LOG_ROW_LINES] = rowLines.toString()
+        mProperties[ITEM_LOG_ROW_SPACING] = rowSpacing.toString()
         ColorManager.getInstance().mFullTableColor.putConfig()
         ColorManager.getInstance().mFilterTableColor.putConfig()
 

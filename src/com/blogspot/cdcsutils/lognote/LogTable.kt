@@ -96,11 +96,11 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
             ColorManager.getInstance().mFilterTableColor
         }
 
-        updateProcessBgColor()
+        updateTableColors()
 
         val colorEventListener = object : ColorManager.ColorEventListener {
             override fun colorChanged(event: ColorManager.ColorEvent?) {
-                updateProcessBgColor()
+                updateTableColors()
             }
         }
 
@@ -113,7 +113,15 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         })
     }
 
-    private fun updateProcessBgColor() {
+    fun setRowLines(enabled: Boolean) {
+        rowMargin = if (enabled) 1 else 0
+        showHorizontalLines = enabled
+    }
+
+    private fun updateTableColors() {
+        val bg = mTableColor.mLogBG
+        val target = if (bg.red * 299 + bg.green * 587 + bg.blue * 114 < 128000) 255 else 0
+        gridColor = Color((9 * bg.red + target) / 10, (9 * bg.green + target) / 10, (9 * bg.blue + target) / 10)
         val tmpRed = mTableColor.mLogBG.red - (PROCESS_COLOR_RANGE / 2)
         mBaseRed = if (tmpRed < 0) {
             0

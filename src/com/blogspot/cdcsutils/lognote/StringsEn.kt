@@ -212,6 +212,8 @@ class StringsEn private constructor() {
                 , "User ID"
                 , "Abnormal"
                 , "Bookmark comment"
+                , "Log row spacing (px)"
+                , "Show row separators"
 //            , ""
             )
 

@@ -434,5 +434,9 @@ class Strings private constructor() {
             get() { return currStrings[field]!! }
         val BOOKMARK_COMMENT: String = idx++.toString()
             get() { return currStrings[field]!! }
+        val LOG_ROW_SPACING: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val LOG_ROW_LINES: String = idx++.toString()
+            get() { return currStrings[field]!! }
     }
 }
