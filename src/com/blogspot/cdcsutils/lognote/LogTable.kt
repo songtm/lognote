@@ -115,13 +115,39 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
 
     fun setRowLines(enabled: Boolean) {
         rowMargin = if (enabled) 1 else 0
-        showHorizontalLines = enabled
+        repaint()
+    }
+
+    private fun separatorColor(bg: Color): Color {
+        val target = if (bg.red * 299 + bg.green * 587 + bg.blue * 114 < 128000) 255 else 0
+        return Color((9 * bg.red + target) / 10, (9 * bg.green + target) / 10, (9 * bg.blue + target) / 10)
+    }
+
+    override fun paintComponent(g: Graphics) {
+        super.paintComponent(g)
+        if (rowMargin == 0 || rowCount == 0 || columnCount == 0) return
+
+        val clip = g.clipBounds ?: visibleRect
+        val first = rowAtPoint(Point(0, clip.y.coerceAtLeast(0)))
+        if (first < 0) return
+        val last = rowAtPoint(Point(0, clip.y + clip.height - 1))
+        for (row in first..(if (last < 0) rowCount - 1 else last)) {
+            val line = mTableModel.getValueAt(row, LogTableModel.COLUMN_NUM).toString().trim().toIntOrNull()
+            val bookmarked = mTableModel.mBookmarkMode || (line != null && mBookmarkManager.isBookmark(line))
+            val selected = isRowSelected(row)
+            val bg = when {
+                bookmarked && selected -> mTableColor.mBookmarkSelectedBG
+                bookmarked -> mTableColor.mBookmarkBG
+                selected -> mTableColor.mSelectedBG
+                else -> mTableColor.mLogBG
+            }
+            val rect = getCellRect(row, 0, true)
+            g.color = separatorColor(bg)
+            g.fillRect(clip.x, rect.y + rect.height - 1, clip.width, 1)
+        }
     }
 
     private fun updateTableColors() {
-        val bg = mTableColor.mLogBG
-        val target = if (bg.red * 299 + bg.green * 587 + bg.blue * 114 < 128000) 255 else 0
-        gridColor = Color((9 * bg.red + target) / 10, (9 * bg.green + target) / 10, (9 * bg.blue + target) / 10)
         val tmpRed = mTableColor.mLogBG.red - (PROCESS_COLOR_RANGE / 2)
         mBaseRed = if (tmpRed < 0) {
             0
