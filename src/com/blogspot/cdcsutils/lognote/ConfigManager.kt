@@ -71,6 +71,8 @@ class ConfigManager private constructor() {
         const val ITEM_FILTER_INCREMENTAL = "FILTER_INCREMENTAL"
         const val ITEM_FILTER_BY_FILE = "FILTER_BY_FILE"
         const val ITEM_NATURAL_FILE_ORDER = "NATURAL_FILE_ORDER"
+        private const val FILE_TIME_REGEX_PREFIX = "FILE_TIME_REGEX_"
+        private const val FILE_TIME_PATTERN_PREFIX = "FILE_TIME_PATTERN_"
         const val ITEM_COLOR_TAG_REGEX = "COLOR_TAG_REGEX"
 
         const val ITEM_SCROLLBACK = "SCROLLBACK"
@@ -225,6 +227,30 @@ class ConfigManager private constructor() {
 
     fun setItem(key: String, value: String) {
         mProperties[key] = value
+    }
+
+    internal fun loadFileTimeFormats(): Map<String, FileNameTimeFormat> {
+        return mProperties.stringPropertyNames()
+            .filter { it.startsWith(FILE_TIME_REGEX_PREFIX) }
+            .mapNotNull { key ->
+                val name = key.removePrefix(FILE_TIME_REGEX_PREFIX)
+                val pattern = getItem(FILE_TIME_PATTERN_PREFIX + name) ?: return@mapNotNull null
+                name to FileNameTimeFormat(mProperties.getProperty(key), pattern)
+            }
+            .toMap()
+            .toSortedMap()
+    }
+
+    internal fun saveFileTimeFormat(name: String, format: FileNameTimeFormat): Boolean {
+        val regexKey = FILE_TIME_REGEX_PREFIX + name
+        val patternKey = FILE_TIME_PATTERN_PREFIX + name
+        val previousRegex = mProperties.setProperty(regexKey, format.regex)
+        val previousPattern = mProperties.setProperty(patternKey, format.datePattern)
+        if (saveConfig()) return true
+
+        if (previousRegex == null) mProperties.remove(regexKey) else mProperties[regexKey] = previousRegex
+        if (previousPattern == null) mProperties.remove(patternKey) else mProperties[patternKey] = previousPattern
+        return false
     }
 
     private fun setItems(keys: Array<String>, values: Array<String>) {

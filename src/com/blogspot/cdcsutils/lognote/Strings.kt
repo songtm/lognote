@@ -438,5 +438,55 @@ class Strings private constructor() {
             get() { return currStrings[field]!! }
         val LOG_ROW_LINES: String = idx++.toString()
             get() { return currStrings[field]!! }
+        val OPEN_FILES_BY_TIME: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_DIRECTORY: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val BROWSE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_PRESET: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val SAVE_FILE_TIME_FORMAT: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_REGEX: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_PATTERN: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_REFERENCE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_BEFORE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_AFTER: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_REGEX_HELP: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_PATTERN_HELP: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_LOGNOTE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_INVALID_NAME: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_REPLACE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_SAVED: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_SAVE_FAILED: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_DIRECTORY_ERROR: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_INVALID_MINUTES: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_SEARCHING: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_NO_MATCHES: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_OPEN_ERROR: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_INVALID_REFERENCE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_ANDROID_LOG: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val FILE_TIME_BROWSE_PROMPT: String = idx++.toString()
+            get() { return currStrings[field]!! }
     }
 }

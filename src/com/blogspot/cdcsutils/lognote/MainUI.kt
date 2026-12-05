@@ -10,6 +10,7 @@ import java.awt.event.*
 import java.beans.PropertyChangeEvent
 import java.beans.PropertyChangeListener
 import java.io.File
+import java.io.IOException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.LocalDateTime
@@ -250,7 +251,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             }
         }
 
-    var mLogRowLines = false
+    var mLogRowLines = true
         set(value) {
             field = value
             mFullLogPanel.mTable.setRowLines(value)
@@ -654,6 +655,10 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mItemFileOpenFiles = JMenuItem(Strings.OPEN_FILES)
         mItemFileOpenFiles.addActionListener(mActionHandler)
         mMenuFile.add(mItemFileOpenFiles)
+
+        mMenuFile.add(JMenuItem(Strings.OPEN_FILES_BY_TIME).apply {
+            addActionListener { openFilesByTime() }
+        })
 
         mItemFileAppendFiles = JMenuItem(Strings.APPEND_FILES)
         mItemFileAppendFiles.addActionListener(mActionHandler)
@@ -1393,7 +1398,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             fontName = DEFAULT_FONT_NAME
         }
 
-        mLogRowLines = mConfigManager.getItem(ConfigManager.ITEM_LOG_ROW_LINES).toBoolean()
+        mLogRowLines = mConfigManager.getItem(ConfigManager.ITEM_LOG_ROW_LINES)?.toBoolean() ?: true
         mLogRowSpacing = mConfigManager.getItem(ConfigManager.ITEM_LOG_ROW_SPACING)
             ?.toIntOrNull()?.coerceIn(0, MAX_LOG_ROW_SPACING) ?: DEFAULT_LOG_ROW_SPACING
         var fontSize = 12
@@ -2248,6 +2253,21 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
             files
         }
         openFiles(ordered.map { it.absolutePath }, isAppend)
+    }
+
+    private fun openFilesByTime() {
+        val dialog = OpenFilesByTimeDialog(this, mFullLogPanel.mTableModel.mLogFile?.parentFile, mConfigManager)
+        dialog.isVisible = true
+        if (dialog.selectedFiles.isEmpty()) return
+
+        try {
+            openSelectedFiles(dialog.selectedFiles, isAppend = false)
+        } catch (e: IOException) {
+            JOptionPane.showMessageDialog(
+                this, "${Strings.FILE_TIME_OPEN_ERROR}\n${e.localizedMessage}",
+                Strings.OPEN_FILES_BY_TIME, JOptionPane.ERROR_MESSAGE,
+            )
+        }
     }
 
     private fun appendAdjacentFile(previous: Boolean) {
