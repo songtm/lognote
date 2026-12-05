@@ -2,35 +2,65 @@ package com.blogspot.cdcsutils.lognote
 
 import java.util.regex.Pattern
 
-data class LogColumnItem(val mName: String, val mNth: Int, val mWidth: Int )
-class LogColumnTableModel(mainUI: MainUI, baseModel: LogTableModel?) : LogTableModel(mainUI, baseModel) {
+data class LogColumnItem(val mName: String, val mNth: Int, val mWidth: Int) {
+    fun toDefinition(): String = "$mName,$mNth,$mWidth"
 
-    private val mCurrFormat = FormatManager.getInstance().mCurrFormat
-    private val mLogNth = FormatManager.getInstance().mCurrFormat.mLogPosition
     companion object {
-    }
+        const val LINE_POSITION = -1
+        const val PROCESS_POSITION = -2
 
-    val mColumnItems = arrayOfNulls<LogColumnItem>(mTokenCount + COLUMN_LOG_START)
-    init {
-        var idx = 0
-        mColumnItems[idx] = LogColumnItem("Line", -1, 0)
-        idx++
-        mColumnItems[idx] = LogColumnItem("Process", -1, 0)
-        idx++
-        val nameArr = mCurrFormat.mColumnNames.split("|")
-        if (nameArr.isNotEmpty()) {
-            nameArr.forEach {
-                val nameSplit = it.split(",")
-                if (nameSplit.size == 3) {
-                    mColumnItems[idx] = LogColumnItem(nameSplit[0], nameSplit[1].toInt(), nameSplit[2].toInt())
-                    idx++
-                }
+        fun parse(entry: String, tokenCount: Int): LogColumnItem? {
+            val fields = entry.split(",").map(String::trim)
+            if (fields.size != 3 || fields[0].isBlank()) return null
+            val position = fields[1].toIntOrNull() ?: return null
+            val width = fields[2].toIntOrNull() ?: return null
+            if (position !in PROCESS_POSITION until tokenCount || width < -1) return null
+            return LogColumnItem(fields[0], position, width)
+        }
+
+        fun defaultCompactColumns(definition: String, tokenCount: Int, logPosition: Int): String {
+            val columns = definition.split("|").mapNotNull { parse(it, tokenCount) }
+                .filter { it.mNth >= 0 && (it.mNth == logPosition || it.mName.equals("Time", ignoreCase = true)) }
+                .toMutableList()
+            if (columns.none { it.mNth == logPosition }) {
+                columns.add(LogColumnItem("Log", logPosition, -1))
             }
+            columns.add(0, LogColumnItem("Line", LINE_POSITION, LogTable.COLUMN_0_WIDTH))
+            return columns.joinToString("|", transform = LogColumnItem::toDefinition)
         }
     }
+}
+
+class LogColumnTableModel(mainUI: MainUI, baseModel: LogTableModel?) : LogTableModel(mainUI, baseModel) {
+
+    private val mColumnFormat = FormatManager.getInstance().mCurrFormat
+    private val mLogNth = mColumnFormat.mLogPosition
+    private val mRegularItems = buildList {
+        add(LogColumnItem("Line", LogColumnItem.LINE_POSITION, 0))
+        add(LogColumnItem("Process", LogColumnItem.PROCESS_POSITION, 0))
+        addAll(parseColumns(mColumnFormat.mColumnNames).filter { it.mNth >= 0 })
+        if (none { it.mNth == mLogNth }) {
+            add(LogColumnItem("Log", mLogNth, -1))
+        }
+    }
+    private val mCompactItems = parseColumns(mColumnFormat.mCompactColumnNames).ifEmpty {
+        parseColumns(LogColumnItem.defaultCompactColumns(mColumnFormat.mColumnNames, mTokenCount, mLogNth))
+    }
+    internal val mRegularColumnCount = mRegularItems.size
+    val mColumnItems = mRegularItems + mCompactItems
+    internal val mLogColumnIndex = mRegularItems.indexOfFirst { it.mNth == mLogNth }
+
+    private fun parseColumns(definition: String): List<LogColumnItem> =
+        definition.split("|").mapNotNull { LogColumnItem.parse(it, mTokenCount) }
+
+    override fun isLineColumn(column: Int): Boolean =
+        column >= 0 && mColumnItems[column].mNth == LogColumnItem.LINE_POSITION
+
+    override fun isProcessColumn(column: Int): Boolean =
+        column >= 0 && mColumnItems[column].mNth == LogColumnItem.PROCESS_POSITION
 
     override fun getColumnName(column: Int): String {
-        return mColumnItems[column]?.mName ?: ""
+        return mColumnItems[column].mName
     }
 
     override fun getColumnCount(): Int {
@@ -41,9 +71,9 @@ class LogColumnTableModel(mainUI: MainUI, baseModel: LogTableModel?) : LogTableM
         try {
             if (rowIndex >= 0 && mLogItems.size > rowIndex) {
                 val logItem = mLogItems[rowIndex]
-                if (columnIndex == COLUMN_NUM) {
+                if (isLineColumn(columnIndex)) {
                     return logItem.mNum.toString() + " "
-                } else if (columnIndex == COLUMN_PROCESS_NAME) {
+                } else if (isProcessColumn(columnIndex)) {
                     if (TypeShowProcessName != SHOW_PROCESS_NONE) {
                         if (logItem.mProcessName == null) {
                             if (mSortedPidTokIdx >= 0 && logItem.mTokenFilterLogs.size > mSortedPidTokIdx) {
@@ -63,13 +93,13 @@ class LogColumnTableModel(mainUI: MainUI, baseModel: LogTableModel?) : LogTableM
                     }
                 } else {
                     logItem.mTokenLogs?.let {
-                        val tokenIdx = mColumnItems[columnIndex]?.mNth ?: 0
-                        if (tokenIdx < (it.size)) {
+                        val tokenIdx = mColumnItems[columnIndex].mNth
+                        if (tokenIdx in it.indices) {
                             return it[tokenIdx]
                         }
                     }
 
-                    if (logItem.mTokenLogs == null && ((mColumnItems[columnIndex]?.mNth ?: -1) == mLogNth)) {
+                    if (logItem.mTokenLogs == null && mColumnItems[columnIndex].mNth == mLogNth) {
                         return logItem.mLogLine
                     }
                 }
@@ -139,11 +169,11 @@ class LogColumnTableModel(mainUI: MainUI, baseModel: LogTableModel?) : LogTableM
 
     override fun getPatternPrintFilter(col: Int): Pattern? {
         var pattern: Pattern? = null
-        if ((mColumnItems[col]?.mNth ?: -1) == mLogNth) {
+        if (mColumnItems[col].mNth == mLogNth) {
             pattern = mPatternPrintFilter
         }
         else {
-            val tokenNth = mColumnItems[col]?.mNth ?: -1
+            val tokenNth = mColumnItems[col].mNth
             for (idx in 0 until FormatManager.MAX_TOKEN_FILTER_COUNT) {
                 if (tokenNth == mTokenFilters[idx].mPosition) {
                     pattern = mPatternShowTokens[idx]

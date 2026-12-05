@@ -685,6 +685,10 @@ open class LogTableModel(mainUI: MainUI, baseModel: LogTableModel?) : AbstractTa
         return COLUMN_COUNT
     }
 
+    internal open fun isLineColumn(column: Int): Boolean = column == COLUMN_NUM
+
+    internal open fun isProcessColumn(column: Int): Boolean = column == COLUMN_PROCESS_NAME
+
     override fun getValueAt(rowIndex: Int, columnIndex: Int): Any {
         try {
             if (rowIndex >= 0 && mLogItems.size > rowIndex) {

@@ -340,7 +340,7 @@ class Strings private constructor() {
             get() { return currStrings[field]!! }
         val DIVIDED_BY_COLUMN: String = idx++.toString()
             get() { return currStrings[field]!! }
-        val USED_COLUMN_VIEW_MODE: String = idx++.toString()
+        val COLUMN_MODE: String = idx++.toString()
             get() { return currStrings[field]!! }
         val SHOW_PROCESS_NAME: String = idx++.toString()
             get() { return currStrings[field]!! }
@@ -487,6 +487,14 @@ class Strings private constructor() {
         val FILE_TIME_ANDROID_LOG: String = idx++.toString()
             get() { return currStrings[field]!! }
         val FILE_TIME_BROWSE_PROMPT: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val COMPACT_MODE: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val COMPACT_COLUMNS: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val COMPACT_MODE_TOOLTIP: String = idx++.toString()
+            get() { return currStrings[field]!! }
+        val COMPACT_COLUMN_HELP: String = idx++.toString()
             get() { return currStrings[field]!! }
     }
 }

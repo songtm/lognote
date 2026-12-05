@@ -10,6 +10,7 @@ import javax.swing.border.CompoundBorder
 import javax.swing.border.MatteBorder
 import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.JTableHeader
+import javax.swing.table.TableColumnModel
 
 
 open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
@@ -65,7 +66,7 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         val renderer = header.defaultRenderer as DefaultTableCellRenderer
         renderer.horizontalAlignment = SwingConstants.LEFT
 
-        this.updateProcessNameColumnWidth(false)
+        setProcessNameColumnWidth(columnModel, false)
 
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "none")
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
@@ -175,17 +176,22 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
     }
 
     open fun updateProcessNameColumnWidth(isShow: Boolean) {
-        val columnPackageName = columnModel.getColumn(LogTableModel.COLUMN_PROCESS_NAME)
+        setProcessNameColumnWidth(columnModel, isShow)
+    }
 
-        if (isShow) {
-            val columnLog = columnModel.getColumn(LogTableModel.COLUMN_LOG_START)
-            columnPackageName.minWidth = columnLog.minWidth
-            columnPackageName.maxWidth = columnLog.maxWidth
-            columnPackageName.preferredWidth = 150
-        } else {
-            columnPackageName.minWidth = 0
-            columnPackageName.preferredWidth = 0
-            columnPackageName.maxWidth = 0
+    protected fun setProcessNameColumnWidth(columns: TableColumnModel, isShow: Boolean) {
+        for (index in 0 until columns.columnCount) {
+            val column = columns.getColumn(index)
+            if (!mTableModel.isProcessColumn(column.modelIndex)) continue
+            if (isShow) {
+                column.minWidth = 15
+                column.maxWidth = Int.MAX_VALUE
+                column.preferredWidth = 150
+            } else {
+                column.minWidth = 0
+                column.preferredWidth = 0
+                column.maxWidth = 0
+            }
         }
     }
 
@@ -372,7 +378,7 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         ): Component {
             val label: JLabel = super.getTableCellRendererComponent(
                 table,
-                mTableModel.getValueAt(row, col).toString(),
+                value,
                 isSelected,
                 hasFocus,
                 row,
@@ -470,7 +476,7 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
             col: Int
         ): Component {
             val newValue: String = if (value != null) {
-                mTableModel.getPrintValue(value.toString(), row, col, isSelected, true)
+                mTableModel.getPrintValue(value.toString(), row, convertColumnIndexToModel(col), isSelected, true)
             } else {
                 ""
             }
@@ -801,7 +807,8 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
 
         init {
             val column: Int = columnAtPoint(point)
-            if (ProcessList.UpdateTime > 0 && MainUI.CurrentMethod == MainUI.METHOD_ADB && column >= 1) { // column >= 1) { // column >= 1, not line number
+            if (ProcessList.UpdateTime > 0 && MainUI.CurrentMethod == MainUI.METHOD_ADB &&
+                column >= 0 && !mTableModel.isLineColumn(convertColumnIndexToModel(column))) {
                 val row: Int = rowAtPoint(point)
                 val pid = mTableModel.getValuePid(row)
                 if (pid.isNotEmpty()) {
@@ -867,7 +874,7 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
                         for (i in 0 until col) {
                             columnX += columnModel.getColumn(i).width
                         }
-                        val text = mTableModel.getValueAt(row, col).toString()
+                        val text = getValueAt(row, col).toString()
                         selectedWord = getWordUnderCursor(
                             text,
                             Point(point.x - columnX, point.y),
@@ -1105,13 +1112,15 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
     }
 
     private fun getProcessInfo(point: Point): String {
-        if (LogTableModel.TypeShowProcessName != LogTableModel.SHOW_PROCESS_NONE) {
+        if (LogTableModel.TypeShowProcessName != LogTableModel.SHOW_PROCESS_NONE &&
+            (0 until columnCount).any { mTableModel.isProcessColumn(convertColumnIndexToModel(it)) }) {
             return ""
         }
 
         var processInfo = ""
         val column: Int = columnAtPoint(point)
-        if (MainUI.CurrentMethod == MainUI.METHOD_ADB && column >= 1) { // column >= 1, not line number
+        if (MainUI.CurrentMethod == MainUI.METHOD_ADB &&
+            column >= 0 && !mTableModel.isLineColumn(convertColumnIndexToModel(column))) {
             val row: Int = rowAtPoint(point)
             val pid = mTableModel.getValuePid(row)
             if (pid.isNotEmpty()) {
@@ -1175,7 +1184,7 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
                     } else {
                         secondClickRow
                     }
-                    if (columnAtPoint(p0.point) == 0) {
+                    if (mTableModel.isLineColumn(convertColumnIndexToModel(columnAtPoint(p0.point)))) {
                         updateBookmark(targetRow, p0.isAltDown)
                     } else {
                         showSelected(targetRow)
@@ -1204,46 +1213,24 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         }
     }
 
+    protected open fun copyColumnModel(): TableColumnModel = columnModel
+
     private fun copyToClipboard() {
-        val numCols = columnCount
-        val numRows = selectedRows.size
-        val copyStr = StringBuilder()
+        val firstColumn = LogTableModel.COLUMN_LOG_START
+        val columns = copyColumnModel()
+        val rows = selectedRows
+        if (rows.isEmpty() || columns.columnCount <= firstColumn) return
 
-        if (numRows >= 1 && numCols > LogTableModel.COLUMN_LOG_START) {
-            for (row in 0 until numRows) {
-                for (col in LogTableModel.COLUMN_LOG_START until numCols) {
-                    copyStr.append(getValueAt(selectedRows[row], col))
-                    if (col < numCols - 1) {
-                        copyStr.append(" ")
-                    }
+        val copyStr = buildString {
+            for (row in rows) {
+                for (col in firstColumn until columns.columnCount) {
+                    if (col > firstColumn) append(" ")
+                    append(mTableModel.getValueAt(convertRowIndexToModel(row), columns.getColumn(col).modelIndex))
                 }
-                copyStr.append(System.lineSeparator())
+                append(System.lineSeparator())
             }
-
-            val sel = StringSelection(copyStr.toString())
-            Toolkit.getDefaultToolkit().systemClipboard.setContents(sel, null)
         }
-    }
-
-    private fun copyToClipboardEx() {
-        val numCols = columnCount
-        val numRows = selectedRows.size
-        val copyStr = StringBuilder()
-
-        if (numRows >= 1 && numCols > LogTableModel.COLUMN_PROCESS_NAME) {
-            for (row in 0 until numRows) {
-                for (col in LogTableModel.COLUMN_PROCESS_NAME until numCols) {
-                    copyStr.append(getValueAt(selectedRows[row], col))
-                    if (col < numCols - 1) {
-                        copyStr.append(" ")
-                    }
-                }
-                copyStr.append(System.lineSeparator())
-            }
-
-            val sel = StringSelection(copyStr.toString())
-            Toolkit.getDefaultToolkit().systemClipboard.setContents(sel, null)
-        }
+        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(copyStr), null)
     }
 
     internal inner class TableKeyHandler : KeyAdapter() {
@@ -1257,13 +1244,6 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
                         .mouseMoved(MouseEvent(this@LogTable, 0, 0, 0, rect.x, rect.y, 0, false))
                 }
             }
-
-//            if (p0?.keyCode == KeyEvent.VK_C && mPrevKeyEvent?.isControlDown == true && mPrevKeyEvent?.isShiftDown == true && mPrevKeyEvent?.keyCode == KeyEvent.VK_C) {
-//                copyToClipboardEx()
-//            }
-//            else if (p0?.keyCode == KeyEvent.VK_C && mPrevKeyEvent?.isControlDown == true && mPrevKeyEvent?.keyCode == KeyEvent.VK_C) {
-//                copyToClipboard()
-//            }
 
             mPrevKeyEvent = null
 

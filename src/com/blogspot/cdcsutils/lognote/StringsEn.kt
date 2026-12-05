@@ -165,7 +165,7 @@ class StringsEn private constructor() {
                 , "Column"
                 , "Token count"
                 , "Show divided by column"
-                , "Used in column view mode"
+                , "Column Mode"
                 , "Show process name(adb mode)"
                 , "Show"
                 , "Show with color bg"
@@ -239,6 +239,10 @@ class StringsEn private constructor() {
                 , "Enter a valid reference time in yyyy-MM-dd HH:mm format."
                 , "SeresAndroidLog"
                 , "Select a file in the target folder"
+                , "Compact"
+                , "Compact Column Mode"
+                , "Switch between the two column layouts defined in Log Format settings"
+                , "Name, Log Position, Width, separated by |. Width -1 fills the remaining space. Positions -1 and -2 show the line number and ADB process name. Leave empty for the default layout with Line, Time (if available), and Log."
 //            , ""
             )
 

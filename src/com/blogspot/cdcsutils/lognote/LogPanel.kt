@@ -27,6 +27,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
     private var mBookmarksBtn: FilterToggleButton
     private var mShowAbnormalBtn: FilterToggleButton
     private var mFullBtn: FilterToggleButton
+    private val mCompactBtn = FilterToggleButton(Strings.COMPACT_MODE)
     private var mSyncLineBtn: ColorButton
 
     private val mScrollPane: JScrollPane
@@ -47,7 +48,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
     private var mOldLogHPos = -1
     private var mIsCreatingUI = true
 
-    private var mColumnMode = columnMode
+    private val mColumnMode = columnMode
 
     init {
         layout = BorderLayout()
@@ -88,6 +89,11 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
         mFullBtn.toolTipText = TooltipStrings.VIEW_FULL_TOGGLE
         mFullBtn.margin = Insets(0, 3, 0, 3)
         mFullBtn.addActionListener(mActionHandler)
+        mCompactBtn.toolTipText = Strings.COMPACT_MODE_TOOLTIP
+        mCompactBtn.margin = Insets(0, 3, 0, 3)
+        mCompactBtn.addActionListener {
+            mMainUI.setCompactMode(mCompactBtn.isSelected)
+        }
         mSyncLineBtn = ColorButton("SyncLine")
         mSyncLineBtn.toolTipText = "Sync selected line of full log to filtered log"
         mSyncLineBtn.margin = Insets(0, 3, 0, 3)
@@ -149,6 +155,9 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
         addComponentListener(mComponentHandler)
 
         mIsCreatingUI = false
+        if (ConfigManager.getInstance().getItem(ConfigManager.ITEM_VIEW_COMPACT_MODE).toBoolean()) {
+            updateCompactMode(true)
+        }
     }
 
     private fun addVSeparator(panel:JPanel) {
@@ -364,6 +373,11 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
             }
         }
 
+        if (mColumnMode) {
+            mCompactBtn.background = mCtrlMainPanel.background
+            mCtrlMainPanel.add(mCompactBtn)
+        }
+
         if (mBasePanel != null) {
             mFullBtn.background = mCtrlMainPanel.background
             mBookmarksBtn.background = mCtrlMainPanel.background
@@ -447,7 +461,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
     }
 
     fun goToRowByNum(num: Int, column: Int) {
-        val firstNum = mTable.getValueAt(0, 0).toString().trim().toInt()
+        val firstNum = mTableModel.getValueAt(0, LogTableModel.COLUMN_NUM).toString().trim().toInt()
         var idx = num - firstNum
         if (idx < 0) {
             idx = 0
@@ -488,7 +502,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
     }
 
     fun getSelectedLine() : Int {
-        return mTable.getValueAt(mTable.selectedRow, 0).toString().trim().toInt()
+        return mTableModel.getValueAt(mTable.selectedRow, LogTableModel.COLUMN_NUM).toString().trim().toInt()
     }
 
     fun getSelectedRow() : Int {
@@ -497,6 +511,13 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
 
     fun updateTableWidth() {
         mTable.updateColumnWidth(width, mScrollPane.verticalScrollBar.width)
+    }
+
+    fun updateCompactMode(enabled: Boolean) {
+        val table = mTable as? LogColumnTable ?: return
+        mCompactBtn.isSelected = enabled
+        table.setCompactMode(enabled)
+        updateTableWidth()
     }
 
     fun updateTablePNameColumn(isShow: Boolean) {
@@ -583,7 +604,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
                             selectIdxEnd = mTable.rowCount - 1
                         }
 
-                        val viewLine = mTable.getValueAt(viewIdx, LogTableModel.COLUMN_NUM).toString().trim().toInt()
+                        val viewLine = mTableModel.getValueAt(viewIdx, LogTableModel.COLUMN_NUM).toString().trim().toInt()
                         if (viewLine >= 0 && selectIdx < mTable.rowCount) {
                             mTableChanging = true
                             mTable.setRowSelectionInterval(selectIdx, selectIdxEnd)
@@ -600,7 +621,7 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
                     if (selectedLine >= 0) {
                         var num = 0
                         for (idx in 0 until mTable.rowCount) {
-                            num = mTable.getValueAt(idx, 0).toString().trim().toInt()
+                            num = mTableModel.getValueAt(idx, LogTableModel.COLUMN_NUM).toString().trim().toInt()
                             if (selectedLine <= num && idx < mTable.rowCount) {
                                 Utils.printlnLog("tableChanged Tid = ${Thread.currentThread().id}, num = $num, selectedLine = $selectedLine")
                                 mTableChanging = true

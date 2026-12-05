@@ -4514,6 +4514,12 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mLogFormatCombo.selectedItem = mFormatManager.mCurrFormat.mName
     }
 
+    internal fun setCompactMode(enabled: Boolean) {
+        mConfigManager.saveItem(ConfigManager.ITEM_VIEW_COMPACT_MODE, enabled.toString())
+        mFullLogPanel.updateCompactMode(enabled)
+        mFilteredLogPanel.updateCompactMode(enabled)
+    }
+
     private fun updateTablePNameColumn(isShow: Boolean) {
         mFullLogPanel.updateTablePNameColumn(isShow)
         mFilteredLogPanel.updateTablePNameColumn(isShow)

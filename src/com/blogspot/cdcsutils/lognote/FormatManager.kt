@@ -47,7 +47,8 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
         val mLevels: Map<String, Int>,
         val mTokenFilters: Array<TokenFilterItem>,
         val mPidTokIdx: Int,
-        val mSampleText: String
+        val mSampleText: String,
+        val mCompactColumnNames: String = LogColumnItem.defaultCompactColumns(mColumnNames, mTokenCount, mLogPosition)
     ) {
         data class TokenFilterItem(val mToken: String, val mPosition: Int, val mIsSaveFilter: Boolean, var mUiWidth: Int)
 
@@ -106,6 +107,7 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
         const val ITEM_TOKEN_COUNT = "_TOKEN_COUNT"
         const val ITEM_LOG_POSITION = "_LOG_NTH"
         const val ITEM_COLUMN_NAMES = "_COLUMN_NAMES"
+        const val ITEM_COMPACT_COLUMN_NAMES = "_COMPACT_COLUMN_NAMES"
         const val ITEM_LEVEL = "_LEVEL_"
         const val ITEM_LEVEL_POSITION = "_LEVEL_NTH"
         const val ITEM_TOKEN_FILTER_NAME = "_TOKEN_NAME_"
@@ -185,6 +187,10 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
 
         if (mFormatList.isEmpty()) {
             addDefaultFormats(mFormatList)
+            mFormatList.replaceAll { format ->
+                val migrated = legacyCompactColumns(format) ?: return@replaceAll format
+                format.copy(mCompactColumnNames = migrated)
+            }
         }
 
         verifyRepairFormats()
@@ -521,8 +527,27 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
 
             val sampleText = (mProperties["$i$ITEM_SAMPLE_TEXT"] ?: "") as String
 
-            mFormatList.add(FormatItem(name, separator, tokenCount, logPosition, columnNames, levelPosition, levels, tokenFilters, pidTokIdx, sampleText))
+            val format = FormatItem(name, separator, tokenCount, logPosition, columnNames, levelPosition, levels, tokenFilters, pidTokIdx, sampleText)
+            val compact = mProperties["$i$ITEM_COMPACT_COLUMN_NAMES"] as? String ?: legacyCompactColumns(format)
+            mFormatList.add(if (compact == null) format else format.copy(mCompactColumnNames = compact))
         }
+    }
+
+    private fun legacyCompactColumns(format: FormatItem): String? {
+        val selection = mConfigManager.getItem(ConfigManager.ITEM_COMPACT_COLUMNS + format.mName)
+            ?.split("|")?.toSet() ?: return null
+        val columns = listOf(
+            LogColumnItem("Line", LogColumnItem.LINE_POSITION, 80),
+            LogColumnItem("Process", LogColumnItem.PROCESS_POSITION, 150)
+        ) + format.mColumnNames.split("|").mapNotNull { LogColumnItem.parse(it, format.mTokenCount) }
+        val selected = columns.filter {
+            val oldPosition = if (it.mNth == LogColumnItem.PROCESS_POSITION) -1 else it.mNth
+            "${oldPosition}:${it.mName}" in selection || it.mNth == format.mLogPosition
+        }.toMutableList()
+        if (selected.none { it.mNth == format.mLogPosition }) {
+            selected.add(LogColumnItem("Log", format.mLogPosition, -1))
+        }
+        return selected.joinToString("|", transform = LogColumnItem::toDefinition)
     }
 
     private fun isEqualFormatItem(format1: FormatItem, format2: FormatItem): Boolean {
@@ -538,7 +563,7 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
         if (format1.mLogPosition != format2.mLogPosition) {
             return false
         }
-        if (format1.mColumnNames != format2.mColumnNames) {
+        if (format1.mColumnNames != format2.mColumnNames || format1.mCompactColumnNames != format2.mCompactColumnNames) {
             return false
         }
         if (format1.mLevels != format2.mLevels) {
@@ -597,6 +622,7 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
             mProperties["$i$ITEM_TOKEN_COUNT"] = format.mTokenCount.toString()
             mProperties["$i$ITEM_LOG_POSITION"] = format.mLogPosition.toString()
             mProperties["$i$ITEM_COLUMN_NAMES"] = format.mColumnNames
+            mProperties["$i$ITEM_COMPACT_COLUMN_NAMES"] = format.mCompactColumnNames
             val keyList = format.mLevels.keys.toList()
             for (key in keyList) {
                 val level = format.mLevels[key]
@@ -671,23 +697,9 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
     }
 
     fun setCurrFormat(selectedItem: String) {
-        if (mCurrFormat.mName == selectedItem) {
-            Utils.printlnLog("current format not changed(${mCurrFormat.mName})")
-            return
-        }
-        var isUpdated = false
-        for (format in mFormatList) {
-            if (format.mName == selectedItem) {
-                mCurrFormat = format
-                isUpdated = true
-                break
-            }
-        }
-
-        if (!isUpdated && mFormatList.isNotEmpty()) {
-            mCurrFormat = mFormatList[0]
-        }
-
+        val format = mFormatList.firstOrNull { it.mName == selectedItem } ?: mFormatList.firstOrNull() ?: return
+        if (isEqualFormatItem(mCurrFormat, format)) return
+        mCurrFormat = format
         notifyFormatChanged()
     }
 
@@ -984,8 +996,9 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
             private val mTokenCountTF = JTextField()
             private val mLogPositionLabel = JLabel()
             private val mLogPositionTF = JTextField()
-            private val mColumnNamesLabel = JLabel()
             private val mColumnNamesTF = JTextField()
+            private val mCompactColumnNamesTF = JTextField()
+            private val mColumnModeTabs = JTabbedPane()
 
             private val mTableColor = ColorManager.getInstance().mFullTableColor
 
@@ -1124,12 +1137,21 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                 mLogPositionTF.toolTipText = TooltipStrings.FILTER_LOG_POSITION
                 mColumnNamesPanel.add(mLogPositionLabel)
                 mColumnNamesPanel.add(mLogPositionTF)
-                mColumnNamesLabel.text = "    ${Strings.COLUMN}"
-                mColumnNamesTF.preferredSize = Dimension(600, mColumnNamesTF.preferredSize.height)
-                mColumnNamesLabel.toolTipText = TooltipStrings.LOG_COLUMN_VALUES
-                mColumnNamesTF.toolTipText = TooltipStrings.LOG_COLUMN_VALUES
-                mColumnNamesPanel.add(mColumnNamesLabel)
-                mColumnNamesPanel.add(mColumnNamesTF)
+                for (field in listOf(mColumnNamesTF, mCompactColumnNamesTF)) {
+                    field.columns = 65
+                    field.toolTipText = TooltipStrings.LOG_COLUMN_VALUES
+                    field.isEditable = isEditable
+                }
+                mCompactColumnNamesTF.toolTipText = Strings.COMPACT_COLUMN_HELP
+                mColumnModeTabs.addTab(Strings.COLUMN_MODE, JPanel(FlowLayout(FlowLayout.LEFT)).apply {
+                    add(mColumnNamesTF)
+                })
+                mColumnModeTabs.addTab(Strings.COMPACT_COLUMNS, JPanel(FlowLayout(FlowLayout.LEFT)).apply {
+                    add(mCompactColumnNamesTF)
+                })
+                mColumnModeTabs.addChangeListener {
+                    mSampleStep2TableModel.updateColumns(mTokenCountTF.text.toIntOrNull() ?: 0)
+                }
 
                 if (!isEditable) {
                     mNameTF.isEditable = false
@@ -1140,7 +1162,6 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                     }
                     mTokenCountTF.isEditable = false
                     mLogPositionTF.isEditable = false
-                    mColumnNamesTF.isEditable = false
                     for (idx in 0 until MAX_TOKEN_FILTER_COUNT) {
                         mTokenFilterArr[idx].setIsEditable(false)
                     }
@@ -1160,8 +1181,9 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                 add(mSampleStep1TablePane)
 
                 Utils.addHEmptySeparator(this, 20)
-                Utils.addHSeparator(this, " ${Strings.COLUMN} ${Strings.NAME} (${Strings.USED_COLUMN_VIEW_MODE}) : ${Strings.APPLY_CTRL_ENTER}")
+                Utils.addHSeparator(this, " ${Strings.COLUMN} ${Strings.NAME} : ${Strings.APPLY_CTRL_ENTER}")
                 add(mColumnNamesPanel)
+                add(mColumnModeTabs)
                 add(mSampleStep2TablePane)
                 Utils.addHEmptySeparator(this, 20)
                 Utils.addHSeparator(this, " ${Strings.TOKENS} ${Strings.FILTERS}")
@@ -1238,6 +1260,7 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                     updateSeparatorList()
                     mLogPositionTF.text = format.mLogPosition.toString()
                     mColumnNamesTF.text = format.mColumnNames
+                    mCompactColumnNamesTF.text = format.mCompactColumnNames
                     mLevelPositionTF.text = format.mLevelPosition.toString()
                     mPidTokIdxCombo.selectedItem = format.mPidTokIdx.toString()
                     for (idx in TEXT_LEVEL.indices) {
@@ -1298,6 +1321,13 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                     }
                 }
 
+                val compactDefinition = mCompactColumnNamesTF.text
+                val tokenCount = mTokenCountTF.text.toIntOrNull() ?: 0
+                val validCompact = compactDefinition.isBlank() ||
+                    compactDefinition.split("|").all { LogColumnItem.parse(it, tokenCount) != null }
+                mCompactColumnNamesTF.background = if (validCompact) mTextFieldBg else Color.RED
+                if (!validCompact) isValid = false
+
                 return isValid
             }
 
@@ -1328,7 +1358,8 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                 }
                 val sampleText = mSampleTextArea.text
 
-                return FormatItem(name, separator, tokenCount, logPosition, columnNames, levelPosition, levels, tokens, pidTokIdx, sampleText)
+                val compactColumns = mCompactColumnNamesTF.text.trim()
+                return FormatItem(name, separator, tokenCount, logPosition, columnNames, levelPosition, levels, tokens, pidTokIdx, sampleText, compactColumns)
             }
 
             private fun getFgStrColor(level: Int) : String {
@@ -1381,7 +1412,7 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                 }
 
                 mSampleStep1TableModel.updateColumns(tokenCount, levelIdx)
-                mSampleStep2TableModel.updateColumns(tokenCount, levelIdx)
+                mSampleStep2TableModel.updateColumns(tokenCount)
             }
 
             inner class SampleStep1TableModel : DefaultTableModel() {
@@ -1455,8 +1486,10 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                 }
 
                 override fun getValueAt(row: Int, column: Int): Any {
+                    val position = mIdxList[column]
+                    if (position == LogColumnItem.LINE_POSITION) return (row + 1).toString()
                     val lineList = mSampleDataList[row]
-                    return if (mIdxList[column] >= lineList.size) {
+                    return if (position !in lineList.indices) {
                         ""
                     } else {
                         val levelIdx = if (mLevelPositionTF.text.isEmpty()) {
@@ -1478,42 +1511,35 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                             getFgStrColor(LEVEL_NONE)
                         }
 
-                        "<html><nobr><font color=$levelColor>${lineList[mIdxList[column]]}</font></nobr></html>"
+                        "<html><nobr><font color=$levelColor>${lineList[position]}</font></nobr></html>"
                     }
                 }
 
-                fun updateColumns(tokenCount: Int, levelIdx: Int) {
-                    val nameList: MutableList<String> = ArrayList()
-                    val widthList: MutableList<Int> = ArrayList()
-                    val columnInfos = mColumnNamesTF.text
-                    var lastWidth = mSampleStep2TablePane.width - 20 // 20 : border left
-                    var lastWidthIdx = -1
-                    mIdxList.clear()
-                    if (columnInfos.isNotEmpty()) {
-                        val infos = columnInfos.split("|")
-                        for ((idx, info) in infos.withIndex()) {
-                            val infoItems = info.split(",")
-                            if (infoItems.size == 3) {
-                                nameList.add(infoItems[0])
-                                mIdxList.add(infoItems[1].toInt())
-                                val width = infoItems[2].toInt()
-                                if (width == -1) {
-                                    lastWidthIdx = idx
-                                }
-                                else {
-                                    lastWidth -= width
-                                }
-                                widthList.add(width)
-                            }
+                fun updateColumns(tokenCount: Int) {
+                    val compact = mColumnModeTabs.selectedIndex == 1
+                    val definition = if (compact) {
+                        mCompactColumnNamesTF.text.ifBlank {
+                            LogColumnItem.defaultCompactColumns(mColumnNamesTF.text, tokenCount, mLogPositionTF.text.toIntOrNull() ?: 0)
                         }
-                        if (lastWidthIdx >= 0) {
-                            widthList[lastWidthIdx] = lastWidth
-                        }
+                    } else {
+                        mColumnNamesTF.text
                     }
-                    setColumnIdentifiers(nameList.toTypedArray())
-
-                    for (idx in widthList.indices) {
-                        mSampleStep2Table.columnModel.getColumn(idx).preferredWidth = widthList[idx]
+                    val columns = definition.split("|").mapNotNull { LogColumnItem.parse(it, tokenCount) }
+                        .filter { compact || it.mNth >= 0 }
+                    mIdxList.clear()
+                    mIdxList.addAll(columns.map { it.mNth })
+                    setColumnIdentifiers(columns.map { it.mName }.toTypedArray())
+                    val flexibleIndex = columns.indexOfLast { it.mWidth == -1 }
+                    val availableWidth = mSampleStep2TablePane.width - 20
+                    val fixedWidth = columns.withIndex().filter { it.index != flexibleIndex }
+                        .sumOf { if (it.value.mWidth == -1) 75 else it.value.mWidth }
+                    for ((index, column) in columns.withIndex()) {
+                        val width = when {
+                            index == flexibleIndex -> (availableWidth - fixedWidth).coerceAtLeast(15)
+                            column.mWidth == -1 -> 75
+                            else -> column.mWidth
+                        }
+                        mSampleStep2Table.columnModel.getColumn(index).preferredWidth = width
                     }
                 }
             }
@@ -1696,6 +1722,7 @@ class FormatManager private constructor(fileName: String) : PropertiesBase(fileN
                     mDialogFormatList.add(selectedIdx, format)
                     copyFormatList(mDialogFormatList, mFormatList)
                     saveList()
+                    setCurrFormat(mCurrFormat.mName)
 
                     if (!withExit) {
                         JOptionPane.showMessageDialog(this, Strings.SAVED_FORMAT_LIST, "Info", JOptionPane.INFORMATION_MESSAGE)
