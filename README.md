@@ -52,7 +52,7 @@ Mac : java -Dfile.encoding=utf8 -Xmx8g -jar LogNote.jar
      - <b>Recommended - Scrollback: 100000 (approximately 10 Mbytes), enable “Split File” option</b>
 1. Read File: Read a file (File > Open, read multiple files continuously)
    - Multiple files : Drag & drop or File > Open files
-   - Append files : Ctrl + drag & drop or File > append files
+   - Append files : Ctrl + drag & drop on Windows, or File > append files
    - Save recent file view config on exit(filters, bookmarks)
    - Open recent files: set to saved view config
 1. Follow File: Continue reading logs added to the file (ex: adb logcat > a.log, File > Follow - a.log)
@@ -73,18 +73,21 @@ Mac : java -Dfile.encoding=utf8 -Xmx8g -jar LogNote.jar
 <br/>
 
 # Shortcut keys
-1. Ctrl + B: Toggle Bookmarks, multiple selected lines can be set at the same time
+Use Command (⌘) in place of Ctrl on macOS for the keyboard shortcuts below.
+
+1. Ctrl + B: Toggle the bookmark view
+1. Ctrl + F2: Add or remove bookmarks for the selected lines
 1. Enter: View log dialog (Show long log(with the ends cut off), select string and add to log combo(filter))
 1. Ctrl+F: Show find toolbar
     - F3: Move to previous item
     - F4: Move to next item
-1. Ctrl + Page Down: Go to end of the log
-1. Ctrl + Page Up: Go to the beginning of the log
+1. Ctrl + End: Go to the end of the log
+1. Ctrl + Home: Go to the beginning of the log
 1. Ctrl + R : stop cmd - connect device - clear log view - start cmd
 1. Ctrl + G : Go to line
 1. Ctrl + ` : Focus to log combo
 1. Ctrl + Del : Clear log view
-1. Ctrl + T : Show trigger list panel(aging test util)
+1. Ctrl + T : Toggle or focus the Tag filter
 
 
 <br/>
@@ -117,13 +120,13 @@ Highlight color : Include text, Exclude text, Separator
 
 # Filter manager
 Click : replace\
-Ctrl + Click : append\
+Ctrl + Click (Command + Click on macOS) : append\
 ![Lognote_FilterManager](https://user-images.githubusercontent.com/75207513/191995297-2417f744-4247-4a33-9914-90ca6a758fc3.gif)
 
 <br/>
 
 # Find
-Ctrl + F : show find bar\
+Ctrl + F (Command + F on macOS) : show find bar\
 ESC : hide find bar\
 F3 : move to previous\
 F4 : move to next\
@@ -147,7 +150,7 @@ In addition to logcat logs, you can also use other logs by setting the format \
 
 <br/>
 
-# Log trigger - Aging test util(Ctrl-T)
+# Log trigger - Aging test util
 When a specific log occurs, a command is executed or a dialog is displayed \
 ![lognote_trigger_list](https://github.com/cdcsgit/lognote/assets/75207513/2b551a70-9b75-4ee1-b36f-f4077cc3949e)
 

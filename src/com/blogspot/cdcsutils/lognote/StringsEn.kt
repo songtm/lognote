@@ -174,7 +174,7 @@ class StringsEn private constructor() {
                 , "Packages"
                 , "Select / Unselect package : ENTER key or Double click"
                 , "Sample Text"
-                , "apply [CTRL + ENTER]"
+                , "apply [${Utils.getShortcutKeyName().uppercase()} + ENTER]"
                 , "Cannot read the folder."
                 , "File not found."
                 , "Already at the first file in this folder."

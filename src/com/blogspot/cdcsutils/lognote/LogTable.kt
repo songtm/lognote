@@ -72,13 +72,13 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
             KeyStroke.getKeyStroke(
                 KeyEvent.VK_HOME,
-                InputEvent.CTRL_DOWN_MASK
+                Utils.getShortcutMask()
             ), "none"
         )
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
             KeyStroke.getKeyStroke(
                 KeyEvent.VK_END,
-                InputEvent.CTRL_DOWN_MASK
+                Utils.getShortcutMask()
             ), "none"
         )
 
@@ -1252,8 +1252,9 @@ open class LogTable(tableModel: LogTableModel) : JTable(tableModel) {
 
         override fun keyPressed(p0: KeyEvent?) {
             ToolTipManager.sharedInstance().mouseMoved(MouseEvent(this@LogTable, 0, 0, 0, 0, 0, 0, false))
-            if (p0?.isControlDown == true) {
-                if (p0.keyCode == KeyEvent.VK_F2) {
+            val shortcutDown = p0 != null && (p0.modifiersEx and Utils.getShortcutMask()) != 0
+            if (shortcutDown || p0?.isControlDown == true) {
+                if (shortcutDown && p0?.keyCode == KeyEvent.VK_F2) {
                     updateBookmark(selectedRow, p0.isAltDown)
                 }
             } else {

@@ -10,7 +10,7 @@ class TooltipStringsEn private constructor() {
                 , "Stop adb logcat"
                 , "Clear log view"
                 , "Save new file"
-                , "List of connected devices or an address to connect to\n When the Enter key (or ctrl-r) is pressed, log reception starts after reconnection"
+                , "List of connected devices or an address to connect to\n When the Enter key (or ${Utils.getShortcutKeyName().lowercase()}-r) is pressed, log reception starts after reconnection"
                 , "adb connect [address]"
                 , "Get list of connected devices"
                 , "adb disconnect"

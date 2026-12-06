@@ -174,7 +174,7 @@ class StringsKo private constructor() {
                 , "패키지"
                 , "패키지 선택 / 해제 : Enter 키 또는 더블 클릭"
                 , "샘플 텍스트"
-                , "적용 [CTRL + ENTER]"
+                , "적용 [${Utils.getShortcutKeyName().uppercase()} + ENTER]"
                 , "폴더를 읽을 수 없습니다."
                 , "파일을 찾을 수 없습니다."
                 , "이 폴더의 첫 번째 파일입니다."

@@ -323,7 +323,7 @@ class ToolsPane private constructor(): JTabbedPane() {
 
             val key = mAddIncludeKey
             mTextComponent.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK or InputEvent.SHIFT_DOWN_MASK), key)
+                KeyStroke.getKeyStroke(KeyEvent.VK_F, Utils.getShortcutMask() or InputEvent.SHIFT_DOWN_MASK), key)
             mTextComponent.actionMap.put(key, mIncludeAction)
 
             mPopupMenu = PopUpLogViewDialog()

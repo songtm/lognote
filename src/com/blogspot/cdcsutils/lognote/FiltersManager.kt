@@ -62,7 +62,7 @@ class FiltersManager (mainUI: MainUI, logPanel: LogPanel): CustomListManager (ma
             if (p0?.clickCount == 2) {
                 val list = p0.source as JList<CustomElement>
                 val selection = list.selectedValue
-                if ((ActionEvent.CTRL_MASK and p0.modifiers) != 0) {
+                if ((p0.modifiersEx and Utils.getShortcutMask()) != 0) {
                     val filterText = mMainUI.getTextShowLogCombo()
                     if (filterText.isEmpty()) {
                         mMainUI.setTextShowLogCombo(selection.mValue)
@@ -90,7 +90,7 @@ class FiltersManager (mainUI: MainUI, logPanel: LogPanel): CustomListManager (ma
             if (p0?.keyCode == KeyEvent.VK_ENTER) {
                 val list = p0.source as JList<CustomElement>
                 val selection = list.selectedValue
-                if ((ActionEvent.CTRL_MASK and p0.modifiers) != 0) {
+                if ((p0.modifiersEx and Utils.getShortcutMask()) != 0) {
                     val filterText = mMainUI.getTextShowLogCombo()
                     if (filterText.isEmpty()) {
                         mMainUI.setTextShowLogCombo(selection.mValue)

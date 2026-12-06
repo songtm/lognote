@@ -677,7 +677,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mMenuFile.addSeparator()
 
         mItemFileExit = JMenuItem(Strings.EXIT).apply {
-            accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_Q, ActionEvent.CTRL_MASK)
+            accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_Q, Utils.getShortcutMask())
             addActionListener { exit() }
         }
         mMenuFile.add(mItemFileExit)
@@ -762,7 +762,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mMenuView.addSeparator()
 
         mItemFind = JCheckBoxMenuItem(Strings.FIND).apply {
-            accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_F, ActionEvent.CTRL_MASK)
+            accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_F, Utils.getShortcutMask())
             addActionListener {
                 mFindPanel.isVisible = true
                 mItemFind.state = mFindPanel.isVisible
@@ -771,7 +771,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         mMenuView.add(mItemFind)
 
         mItemTrigger = JCheckBoxMenuItem(Strings.LOG_TRIGGER).apply {
-            // accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_T, ActionEvent.CTRL_MASK)
+            // accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_T, Utils.getShortcutMask())
             addActionListener {
                 if (!mAgingTestManager.mTriggerPanel.isVisible) {
                     mAgingTestManager.mTriggerPanel.isVisible = true
@@ -4164,7 +4164,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     }
 
     private fun registerFilterToggleKeyStroke() {
-        var stroke = KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK)
+        var stroke = KeyStroke.getKeyStroke(KeyEvent.VK_L, Utils.getShortcutMask())
         var actionMapKey = javaClass.name + ":TOGGLE_SHOW_LOG_FILTER"
         var action: Action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4174,7 +4174,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_T, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":TOGGLE_TOKEN_FILTER_TAG"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4184,7 +4184,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_P, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":TOGGLE_TOKEN_FILTER_PID"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4194,7 +4194,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_4, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_4, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":TOGGLE_TOKEN_FILTER_TID"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4204,7 +4204,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK or InputEvent.SHIFT_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_F, Utils.getShortcutMask() or InputEvent.SHIFT_DOWN_MASK)
         actionMapKey = javaClass.name + ":TOGGLE_FULL_LOG"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4254,7 +4254,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     }
 
     private fun registerTriggerKeyStroke() {
-        val stroke = KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK)
+        val stroke = KeyStroke.getKeyStroke(KeyEvent.VK_T, Utils.getShortcutMask())
         val actionMapKey = javaClass.name + ":TRIGGER_OPENING_CLOSING"
         val action: Action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4276,9 +4276,9 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     }
 
     private fun registerKeyStroke() {
-        mScrollbackTF.getInputMap(JTextField.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, InputEvent.CTRL_DOWN_MASK), "none")
+        mScrollbackTF.getInputMap(JTextField.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, Utils.getShortcutMask()), "none")
 
-        var stroke = KeyStroke.getKeyStroke(KeyEvent.VK_END, InputEvent.CTRL_DOWN_MASK)
+        var stroke = KeyStroke.getKeyStroke(KeyEvent.VK_END, Utils.getShortcutMask())
         var actionMapKey = javaClass.name + ":GO_TO_LAST"
         var action: Action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4289,7 +4289,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_HOME, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_HOME, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":GO_TO_FIRST"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4300,7 +4300,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_R, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":RECONNECT"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4310,7 +4310,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_G, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":GO_TO_LINE"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4334,7 +4334,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_BACK_QUOTE, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_BACK_QUOTE, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":FOCUS_LOG_COMBO"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4344,7 +4344,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":CLEAR_VIEWS"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4355,7 +4355,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_Z, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":PREVIOUS_FILTER"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4369,7 +4369,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
         rootPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(stroke, actionMapKey)
         rootPane.actionMap.put(actionMapKey, action)
 
-        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_E, InputEvent.CTRL_DOWN_MASK)
+        stroke = KeyStroke.getKeyStroke(KeyEvent.VK_E, Utils.getShortcutMask())
         actionMapKey = javaClass.name + ":RELOAD_FILE"
         action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4393,7 +4393,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     }
 
     private fun registerLogPanelFocusKeyStroke() {
-        val stroke = KeyStroke.getKeyStroke(KeyEvent.VK_J, InputEvent.CTRL_DOWN_MASK)
+        val stroke = KeyStroke.getKeyStroke(KeyEvent.VK_J, Utils.getShortcutMask())
         val actionMapKey = javaClass.name + ":TOGGLE_LOG_PANEL_FOCUS"
         val action: Action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {
@@ -4405,7 +4405,7 @@ class MainUI private constructor() : JFrame(), FormatManager.FormatEventListener
     }
 
     private fun registerBookmarkViewKeyStroke() {
-        val stroke = KeyStroke.getKeyStroke(KeyEvent.VK_B, InputEvent.CTRL_DOWN_MASK)
+        val stroke = KeyStroke.getKeyStroke(KeyEvent.VK_B, Utils.getShortcutMask())
         val actionMapKey = javaClass.name + ":TOGGLE_BOOKMARK_VIEW"
         val action: Action = object : AbstractAction() {
             override fun actionPerformed(event: ActionEvent) {

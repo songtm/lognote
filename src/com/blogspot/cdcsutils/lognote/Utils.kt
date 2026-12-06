@@ -160,6 +160,13 @@ class Utils {
             }
         }
 
+        fun getShortcutKeyName(): String = if (SystemInfo.isMacOS) "Cmd" else "Ctrl"
+
+        fun isShortcutDown(event: ActionEvent): Boolean {
+            val mask = if (SystemInfo.isMacOS) ActionEvent.META_MASK else ActionEvent.CTRL_MASK
+            return (event.modifiers and mask) != 0
+        }
+
         fun convertHtmlToPlainText(html: String): String {
             var text = html
 

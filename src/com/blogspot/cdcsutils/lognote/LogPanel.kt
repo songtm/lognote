@@ -141,8 +141,8 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
         mScrollPane.isOpaque = false
         mScrollPane.viewport.isOpaque = false
 
-        mScrollPane.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_HOME, InputEvent.CTRL_DOWN_MASK), "none")
-        mScrollPane.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_END, InputEvent.CTRL_DOWN_MASK), "none")
+        mScrollPane.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_HOME, Utils.getShortcutMask()), "none")
+        mScrollPane.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_END, Utils.getShortcutMask()), "none")
 
         mCtrlPanel.layout = BoxLayout(mCtrlPanel, BoxLayout.Y_AXIS)
         mCtrlPanel.add(mCtrlMainPanel)
@@ -200,10 +200,10 @@ class LogPanel(mainUI: MainUI, basePanel: LogPanel?, focusHandler: MainUI.FocusH
                 button.background = mCtrlMainPanel.background
                 button.icon = icon
                 button.mValue = item.mValue
-                button.toolTipText = "<html>${item.mTitle} : <b>\"${item.mValue}\"</b><br><br>* Append : Ctrl + Click</html>"
+                button.toolTipText = "<html>${item.mTitle} : <b>\"${item.mValue}\"</b><br><br>* Append : ${Utils.getShortcutKeyName()} + Click</html>"
                 button.margin = Insets(0, 3, 0, 3)
                 button.addActionListener { e: ActionEvent? ->
-                    if ((ActionEvent.CTRL_MASK and e!!.modifiers) != 0) {
+                    if (Utils.isShortcutDown(e!!)) {
                         val filterText = mMainUI.getTextShowLogCombo()
                         if (filterText.isEmpty()) {
                             mMainUI.setTextShowLogCombo((e.source as TableBarButton).mValue)

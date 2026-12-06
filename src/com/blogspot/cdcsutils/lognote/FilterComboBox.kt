@@ -88,13 +88,14 @@ class FilterComboBox(mode: Mode, useColorTag: Boolean) : JComboBox<String>() {
         mEditorComponent.document.addDocumentListener(DocumentHandler())
 
         val inputMap = mEditorComponent.getInputMap(JComponent.WHEN_FOCUSED)
-        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, InputEvent.CTRL_DOWN_MASK), "none")
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, Utils.getShortcutMask()), "none")
 
-        val copyActionKey = inputMap.get(KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK))
+        val copyStroke = KeyStroke.getKeyStroke(KeyEvent.VK_C, Utils.getShortcutMask())
+        val copyActionKey = inputMap.get(copyStroke)
         if (copyActionKey != null) {
             mEditorComponent.actionMap.put(copyActionKey, CopyAction())
         } else {
-            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK), "FilterComboCopy")
+            inputMap.put(copyStroke, "FilterComboCopy")
             mEditorComponent.actionMap.put("FilterComboCopy", CopyAction())
         }
 
