@@ -546,47 +546,51 @@ class FilterComboBox(mode: Mode, useColorTag: Boolean) : JComboBox<String>() {
         }
     }
 
+    // Paint filter colors before Swing paints the text selection on top.
+    private class FilterHighlightPainter(color: Color) :
+        Highlighter.HighlightPainter by DefaultHighlighter.DefaultHighlightPainter(color)
+
     internal abstract inner class HighlighterEditor : ComboBoxEditor {
         val mColorManager = ColorManager.getInstance()
         fun updateHighlighter(textComponent: JTextComponent) {
-            if (textComponent.selectedText == null) {
-                val painterInclude: Highlighter.HighlightPainter = DefaultHighlighter.DefaultHighlightPainter(mColorManager.mFilterStyleInclude)
-                val painterExclude: Highlighter.HighlightPainter = DefaultHighlighter.DefaultHighlightPainter(mColorManager.mFilterStyleExclude)
-                val painterSeparator: Highlighter.HighlightPainter = DefaultHighlighter.DefaultHighlightPainter(mColorManager.mFilterStyleSeparator)
-                val text = textComponent.text
-                val separator = "|"
-                try {
-                    textComponent.highlighter.removeAllHighlights()
-                    var currPos = 0
-                    while (currPos < text.length) {
-                        val startPos = currPos
-                        val separatorPos = text.indexOf(separator, currPos)
-                        var endPos = separatorPos
-                        if (separatorPos < 0) {
-                            endPos = text.length
-                        }
-                        if (startPos in 0 until endPos) {
-                            if (text[startPos] == '-') {
-                                textComponent.highlighter.addHighlight(startPos, endPos, painterExclude)
-                            }
-                            else if (mUseColorTag && text[startPos] == '#' && startPos < (endPos - 1) && text[startPos + 1].isDigit()) {
-                                val color = Color.decode(mColorManager.mFilterTableColor.mStrFilteredBGs[text[startPos + 1].digitToInt()])
-                                val painterColor: Highlighter.HighlightPainter = DefaultHighlighter.DefaultHighlightPainter(color)
-                                textComponent.highlighter.addHighlight(startPos, startPos + 2, painterColor)
-                                textComponent.highlighter.addHighlight(startPos + 2, endPos, painterInclude)
-                            }
-                            else {
-                                textComponent.highlighter.addHighlight(startPos, endPos, painterInclude)
-                            }
-                        }
-                        if (separatorPos >= 0) {
-                            textComponent.highlighter.addHighlight(separatorPos, separatorPos + 1, painterSeparator)
-                        }
-                        currPos = endPos + 1
-                    }
-                } catch (ex: BadLocationException) {
-                    ex.printStackTrace()
+            val highlighter = textComponent.highlighter
+            for (highlight in highlighter.highlights) {
+                if (highlight.painter is FilterHighlightPainter) {
+                    highlighter.removeHighlight(highlight)
                 }
+            }
+
+            val painterInclude = FilterHighlightPainter(mColorManager.mFilterStyleInclude)
+            val painterExclude = FilterHighlightPainter(mColorManager.mFilterStyleExclude)
+            val painterSeparator = FilterHighlightPainter(mColorManager.mFilterStyleSeparator)
+            val text = textComponent.text
+            val separator = "|"
+            try {
+                var currPos = 0
+                while (currPos < text.length) {
+                    val startPos = currPos
+                    val separatorPos = text.indexOf(separator, currPos)
+                    val endPos = if (separatorPos >= 0) separatorPos else text.length
+                    if (startPos < endPos) {
+                        if (text[startPos] == '-') {
+                            highlighter.addHighlight(startPos, endPos, painterExclude)
+                        }
+                        else if (mUseColorTag && text[startPos] == '#' && startPos < (endPos - 1) && text[startPos + 1].isDigit()) {
+                            val color = Color.decode(mColorManager.mFilterTableColor.mStrFilteredBGs[text[startPos + 1].digitToInt()])
+                            highlighter.addHighlight(startPos, startPos + 2, FilterHighlightPainter(color))
+                            highlighter.addHighlight(startPos + 2, endPos, painterInclude)
+                        }
+                        else {
+                            highlighter.addHighlight(startPos, endPos, painterInclude)
+                        }
+                    }
+                    if (separatorPos >= 0) {
+                        highlighter.addHighlight(separatorPos, separatorPos + 1, painterSeparator)
+                    }
+                    currPos = endPos + 1
+                }
+            } catch (ex: BadLocationException) {
+                ex.printStackTrace()
             }
         }
     }
@@ -624,8 +628,6 @@ class FilterComboBox(mode: Mode, useColorTag: Boolean) : JComboBox<String>() {
         internal inner class HighlighterTextField : JTextField() {
             private var mFgColor: Color = foreground
             init {
-                (highlighter as DefaultHighlighter).drawsLayeredHighlights = false
-
                 addKeyListener(object : KeyListener {
                     override fun keyTyped(e: KeyEvent?) {
                     }
@@ -741,7 +743,6 @@ class FilterComboBox(mode: Mode, useColorTag: Boolean) : JComboBox<String>() {
             init {
                 lineWrap = true
 
-                (highlighter as DefaultHighlighter).drawsLayeredHighlights = false
                 addKeyListener(object : KeyListener {
                     override fun keyTyped(e: KeyEvent?) {
                     }
